@@ -1,0 +1,38 @@
+# Tool config only: the scripts run straight from their folders and import each other by bare
+# name (paths.py puts saves/, launch/, mods/ and testing/ on sys.path), so this is not a package.
+[project]
+name = "skyward"
+version = "0.1.0"
+description = "Launcher and save companion for modded Skyrim SE"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["archive"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors, import order, bugbear's likely-bug checks, pyupgrade
+select = ["F", "E", "W", "I", "B", "UP"]
+ignore = [
+  "E501",  # long lines: the formatter wraps code; long strings and comments are left alone
+  "E402",  # imports after paths.py sets up sys.path are the house pattern
+  "E701", "E702",  # one-line `if x: return` guards are fine
+  "E741",  # short names such as l for a list in small helpers
+  "E731",  # small named lambdas
+  "UP031",  # %-formatting is used throughout; not worth the churn
+  "B905",  # zip() over lists known to match
+]
+
+[tool.ruff.lint.isort]
+# paths.py puts saves/ and launch/ on sys.path, so it must be imported before any of them
+section-order = ["future", "standard-library", "bootstrap", "third-party", "first-party", "local-folder"]
+sections = { bootstrap = ["paths"] }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "saves", "launch", "mods", "testing", "launcher"]
+addopts = "-q -m 'not local'"
+markers = [
+  "local: needs this PC's game install, MO2 or saves; skipped in CI (run with `pytest -m local`)",
+]
