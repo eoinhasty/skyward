@@ -1,0 +1,13 @@
+#!/bin/sh
+# Subject: "type: lowercase summary" (feat, fix, docs, chore, refactor, test, perf, style, ci, build).
+# Merges into main: "type: merge <topic>".
+msg_file="$1"
+subject=$(head -n1 "$msg_file")
+if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|chore|refactor|test|perf|style|ci|build): [a-z0-9]'; then
+  echo "commit-msg: subject must look like 'fix: keep the vault copy when restoring' (got: $subject)" >&2
+  exit 1
+fi
+if [ ${#subject} -gt 100 ]; then
+  echo "commit-msg: keep the subject under 100 characters" >&2
+  exit 1
+fi
