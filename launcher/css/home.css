@@ -1,0 +1,58 @@
+/* ---------------------------------------------------------------- continue */
+.save-card { display: flex; gap: 40px; align-items: center; margin-bottom: 40px; }
+.save-shot { position: relative; width: 470px; height: 282px; flex: none; box-shadow: 0 20px 60px rgba(0,0,0,.75); }
+.save-shot img { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0b0b; }
+.shot-frame { position: absolute; inset: -7px; border: 1px solid var(--line-strong); }
+.shot-frame::before, .shot-frame::after { content: ""; position: absolute; width: 9px; height: 9px; top: 50%; margin-top: -5px; border: 1px solid var(--ink); background: #050505; transform: rotate(45deg); }
+.shot-frame::before { left: -5px; } .shot-frame::after { right: -5px; }
+.save-info { flex: 1; min-width: 0; padding: 16px 24px; margin-left: -24px;
+  background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,.28) 55%, transparent 100%); text-shadow: 0 1px 8px #000; }
+.eyebrow { text-transform: uppercase; letter-spacing: .3em; font-size: 16px; color: var(--ink-dim); }
+.save-place { font-size: 54px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.05; margin: 2px 0 6px; }
+.save-meta { color: var(--ink-dim); font-size: 20px; line-height: 1.45; margin-bottom: 26px; }
+.save-meta b { color: var(--ink); font-weight: 500; }
+.play { position: relative; padding: 10px 58px 8px; font-size: 38px; letter-spacing: .24em; text-transform: uppercase; color: #fff;
+  border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.10), transparent 70%); text-shadow: 0 0 18px rgba(255,255,255,.35); transition: all .25s; }
+.play::before, .play::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -6px; border: 1px solid #fff; transform: rotate(45deg); }
+.play::before { left: 20px; } .play::after { right: 20px; }
+.play:hover:not(:disabled) { text-shadow: 0 0 26px rgba(255,255,255,.75); background: radial-gradient(ellipse at center, rgba(255,255,255,.18), transparent 70%); }
+.play:disabled { color: var(--ink-dim); text-shadow: none; cursor: default; opacity: .8; }
+.play:disabled::before, .play:disabled::after { border-color: var(--ink-faint); }
+.play.preparing #play-label::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.play-note { margin-top: 12px; color: var(--ink-dim); font-size: 18px; min-height: 22px; }
+.road-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; transition: color .15s; }
+.road-row:hover { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.3); }
+.road-row .n { color: var(--gold); }
+
+/* ---------------------------------------------------------------- preparations */
+.verdict { font-size: 28px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 12px; min-height: 34px; }
+.verdict.ok { color: var(--ok); } .verdict.warn { color: var(--warn); } .verdict.fail { color: var(--fail); }
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { display: grid; grid-template-columns: 34px 140px 1fr; gap: 0 14px; padding: 10px 4px; align-items: start; position: relative; animation: rise .4s ease both; }
+.checks li::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--line), transparent 80%); }
+@keyframes rise { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+.sig { width: 18px; height: 18px; transform: rotate(45deg); border: 1px solid currentColor; margin: 5px 0 0 6px; position: relative; }
+.sig::after { content: ""; position: absolute; inset: 4px; background: currentColor; opacity: .85; }
+.OK .sig { color: var(--ok); } .WARN .sig { color: var(--warn); } .FAIL .sig { color: var(--fail); } .INFO .sig { color: var(--info); }
+.INFO .sig::after { opacity: .3; }
+.check-name { text-transform: uppercase; letter-spacing: .16em; font-size: 17px; color: var(--ink-dim); padding-top: 2px; }
+.check-msg { font-size: 20px; }
+.check-details { color: var(--ink-faint); font-size: 16px; margin-top: 4px; line-height: 1.45; white-space: pre-wrap; }
+.checks li.pending { color: var(--ink-faint); }
+.checks li.pending .sig { color: var(--ink-faint); animation: spin 2.4s linear infinite; }
+@keyframes spin { to { transform: rotate(405deg); } }
+
+/* ---------------------------------------------------------------- the road ahead (Quest Priority.md) */
+.pick { padding: 6px 0 7px; cursor: pointer; position: relative; }
+.pick::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--line), transparent 85%); }
+.pick-name { color: var(--ink); transition: color .2s, text-shadow .2s; }
+.pick:hover .pick-name { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.3); }
+.pick-note { color: var(--ink-dim); font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick .choice { color: var(--gold); font-size: 13px; vertical-align: 2px; }
+.pick-foot { margin-top: 10px; }
+.pick-foot .ink-link { margin: 0; font-family: var(--ui); font-size: inherit; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(233,229,218,.3); }
+.pick-foot .ink-link:hover { color: #fff; }
+#home-prep .prep-notes { cursor: pointer; }
+#home-prep .prep-notes:hover { color: var(--ink); }
