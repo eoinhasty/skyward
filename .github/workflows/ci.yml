@@ -1,0 +1,36 @@
+# Lint and unit tests on every push. Windows, like the launcher itself. The browser self-test
+# (tests/selftest.py) needs the game and saves, so it runs locally in the pre-merge-commit hook.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  javascript:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax-check the launcher scripts
+        shell: bash
+        run: for f in launcher/js/*.js launcher/smoke.js; do node --check "$f"; done

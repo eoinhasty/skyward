@@ -1,0 +1,74 @@
+# Skyward
+
+A launcher and save companion for modded Skyrim Special Edition, built around Mod Organizer 2 and SKSE.
+
+Skyward opens before the game. It reads your newest save, checks your setup for problems that break
+saves, backs your saves up while you play, and starts the game through Mod Organizer.
+
+- **Home** shows your character, your last session and what's next, with a Continue button.
+- **Preparations** checks for missing masters, plugins that changed since your save, SKSE plugins that
+  failed to load, recent crashes, save bloat and mod updates on Nexus.
+- **Progress** shows your skills on the real perk trees, plus collections and deeds.
+- **Journal** lists your active quests and where they lead.
+- **Atlas** maps every place you've found and cleared.
+- **Chronicle** is a diary of each play session, with its screenshots.
+- **Vault** keeps your save backups on another drive and restores any of them.
+
+## Requirements
+
+- Windows 10 or 11, with Microsoft Edge.
+- Python 3.12.
+- Skyrim Special Edition managed by a portable Mod Organizer 2 instance, with SKSE.
+
+## Setup
+
+1. Copy `paths.example.json` to `paths.json` and set your folders. Mod Organizer and the backup
+   folder are the important ones, and anything you leave out uses the default in `paths.py`.
+2. Build the launcher's art and sound from your own game files. This only needs doing once:
+
+   ```
+   python -I launcher/build_assets.py
+   ```
+
+   Skyward includes no game files. This step takes the fonts, sounds, map and backdrops from your own
+   install, and they stay on your PC.
+3. Start it:
+
+   ```
+   python -I launcher/server.py
+   ```
+
+## Development
+
+```
+pip install -r requirements-dev.txt
+git config core.hooksPath .githooks
+```
+
+| Check | Command | Runs |
+| --- | --- | --- |
+| Lint and format | `ruff check .` and `ruff format --check .` | on every commit, and in CI |
+| Unit tests | `pytest` | on every commit, and in CI |
+| Tests against a real install | `pytest -m local` | by hand |
+| Launcher self-test | `python tests/selftest.py` | before each merge into `main` (about 10 s) |
+
+The self-test starts a second launcher on port 47399 with `--no-window --dry-launch`, opens it in
+headless Edge, and visits every page and flow. A dry launch never starts the game, never writes to
+the save folder and keeps its own settings file.
+
+### Layout
+
+| Path | Holds |
+| --- | --- |
+| `paths.py` | Every folder Skyward uses, read from `paths.json`. Each script imports it first |
+| `saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
+| `launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and starting the game |
+| `launcher/` | The app: a local HTTP server with a JSON API (`server.py`, `server_data.py`) and the page (`index.html`, `js/`, `css/`) |
+| `tests/` | Unit tests and the browser self-test |
+
+Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
+only takes merges.
+
+## Credits
+
+The Cinzel and EB Garamond fonts are used under the SIL Open Font License.

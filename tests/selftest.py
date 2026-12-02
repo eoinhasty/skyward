@@ -1,0 +1,172 @@
+r"""Launcher self-test: every page and the main flows, in hidden Edge, against a test server.
+
+Run:  python tests/selftest.py          (about 10 s; Windows with Edge and this PC's saves)
+
+Starts the launcher on port 47399 with --no-window --dry-launch (never the real port 47321, never the game,
+never the real save folder or settings), opens the launcher once in headless Edge with #selftest, which
+visits every page and runs each flow (boot.js), checks the report, then stops the server through /api/quit.
+Exit code 0 when everything passes. The git pre-merge-commit hook runs this before work lands on main."""
+
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 47399
+BASE = "http://127.0.0.1:%d/" % PORT
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+
+
+# ------------------------------------------------------------------ the browser
+def page_report(hash_, attr, profile):
+    """Load BASE#hash_ headless and return the JSON the page wrote to body[data-<attr>], or None."""
+    cmd = [
+        EDGE,
+        "--headless=new",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--window-size=1600,900",
+        "--virtual-time-budget=60000",
+        "--user-data-dir=" + profile,
+        "--dump-dom",
+        BASE + "#" + hash_,
+    ]
+    dom = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180).stdout
+    m = re.search(r'data-%s="([^"]*)"' % re.escape(attr), dom)
+    return json.loads(html.unescape(m.group(1))) if m else None
+
+
+# ------------------------------------------------------------------ what each test expects
+def check_loaded(r):
+    problems = ["font missing: %s" % f for f, ok in r["fonts"].items() if not ok]
+    problems += ["sound %s: %s" % (n, s) for n, s in r["audio"].items() if s != "ok"]
+    if r["state"] and r["state"]["errors"]:
+        problems += ["server step failed: %s" % e.get("step") for e in r["state"]["errors"]]
+    return problems
+
+
+def check_page(wide):
+    return ["wider than the window: %s" % p for p in wide]
+
+
+def check_restore(r):
+    if r is None:
+        return ["the restore test wrote no report"]
+    problems = []
+    if not r["title"].startswith("Restore"):
+        problems.append("confirm box title was %r" % r["title"])
+    if r["page"] != "continue":
+        problems.append("ended on page %r, not Home" % r["page"])
+    if not r["buttons"]:
+        problems.append("no restore buttons in the vault")
+    if "active" not in r["mods"]:
+        problems.append("Home shows no mod count")
+    if not r["mo2"]:
+        problems.append("no Open Mod Organizer button")
+    return problems
+
+
+def check_tip(r):
+    if r is None:
+        return ["the tooltip test wrote no report"]
+    problems = []
+    if not r["shown"]:
+        problems.append("the launcher tooltip did not show")
+    if r["titlesLeft"] or r["svgTitlesLeft"]:
+        problems.append("native titles left: %d html, %d svg" % (r["titlesLeft"], r["svgTitlesLeft"]))
+    return problems
+
+
+def check_settings(r):
+    if r is None:
+        return ["the settings test wrote no report"]
+    missing = [k for k in r["shown"] if k not in r["stored"]]
+    return ["setting shown but not stored: %s" % k for k in missing]
+
+
+def results(r):
+    """[(test name, [problems])] from the page's #selftest report."""
+    if r is None:
+        return [("the launcher", ["the page wrote no report"])]
+    out = [("fonts, sounds and loading", check_loaded(r["check"]))]
+    out += [("page " + p, check_page(wide)) for p, wide in r["pages"].items()]
+    out += [("tooltips", check_tip(r["tip"])), ("settings", check_settings(r["settings"]))]
+    out += [("restore from the vault", check_restore(r["restore"]))]
+    out += [("no script errors", ["script error: %s" % e for e in r["errors"]])]
+    return out
+
+
+# ------------------------------------------------------------------ the server
+def wait_for_server(seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            urllib.request.urlopen(BASE, timeout=2).close()
+            return True
+        except OSError:
+            time.sleep(0.5)
+    return False
+
+
+def main():
+    if not os.path.exists(EDGE):
+        print("selftest: Edge not found, skipped")
+        return 0
+    try:
+        urllib.request.urlopen(BASE, timeout=1).close()
+        print("selftest: something is already on port %d; stop it first" % PORT)
+        return 1
+    except OSError:
+        pass
+    work = tempfile.mkdtemp(prefix="skyward-selftest-")
+    log = open(os.path.join(work, "server.log"), "w")
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-I",
+            os.path.join(ROOT, "launcher", "server.py"),
+            "--port=%d" % PORT,
+            "--no-window",
+            "--dry-launch",
+        ],
+        stdout=log,
+        stderr=subprocess.STDOUT,
+    )
+    failed = 0
+    try:
+        if not wait_for_server():
+            print("selftest: the server did not start; see " + log.name)
+            return 1
+        start = time.time()
+
+        tests = results(page_report("continue/selftest", "selftest", os.path.join(work, "edge")))
+        for name, problems in tests:
+            print("%s  %s" % ("PASS" if not problems else "FAIL", name))
+            for p in problems:
+                print("        " + p)
+            failed += bool(problems)
+        print("%d of %d passed in %.0f s" % (len(tests) - failed, len(tests), time.time() - start))
+    finally:
+        try:
+            urllib.request.urlopen(urllib.request.Request(BASE + "api/quit", data=b"{}", method="POST"), timeout=5)
+        except OSError:
+            pass
+        try:
+            server.wait(10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+        log.close()
+    if "Traceback" in open(log.name, encoding="utf-8", errors="replace").read():
+        print("FAIL  the server logged an error; see " + log.name)
+        failed += 1
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
