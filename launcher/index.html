@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyrim</title>
+<link rel="icon" href="assets/emblem.png">
+<!-- one stylesheet per page; later files win ties, so keep this order (checked with #page/styles) -->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/progress.css">
+<link rel="stylesheet" href="css/books.css">
+<link rel="stylesheet" href="css/vault.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/atlas.css">
+<link rel="stylesheet" href="css/recap.css">
+</head>
+<body class="intro-on">
+  <div id="bg"><div class="bg-layer"></div><div class="bg-layer"></div></div>
+  <div id="sky"><canvas id="stars"></canvas><div class="nebula n1"></div><div class="nebula n2"></div></div>
+  <canvas id="smoke"></canvas>
+  <div id="vignette"></div>
+  <div id="shade"></div>
+
+  <aside id="menu">
+    <div class="crest">
+      <img src="assets/emblem.png" alt="">
+      <div class="crest-title">Skyrim</div>
+      <div class="crest-sub" id="crest-sub">&nbsp;</div>
+    </div>
+    <nav id="nav">
+      <button data-page="continue" class="active">Continue</button>
+      <button data-page="preparations">Preparations<span class="badge" id="nav-prep"></span></button>
+      <button data-page="progress">Progress</button>
+      <button data-page="journal">Journal</button>
+      <button data-page="atlas">Atlas</button>
+      <button data-page="chronicle">Chronicle</button>
+      <button data-page="vault">Vault</button>
+      <button data-page="settings">Settings</button>
+      <button data-page="quit">Quit</button>
+    </nav>
+  </aside>
+
+  <main id="pages">
+    <!-- CONTINUE -->
+    <section class="page active" id="page-continue">
+      <div class="save-card">
+        <div class="save-shot"><img id="thumb" alt=""><div class="shot-frame"></div></div>
+        <div class="save-info">
+          <div class="eyebrow">Last saved</div>
+          <div class="save-place" id="save-location">&nbsp;</div>
+          <div class="save-meta" id="save-meta">&nbsp;</div>
+          <button id="play" class="play" disabled><span id="play-label">Preparing</span></button>
+          <div class="play-note" id="play-note">&nbsp;</div>
+        </div>
+      </div>
+      <div class="columns">
+        <div class="col">
+          <h2>Since you last rested</h2>
+          <div id="home-session" class="muted">Reading your saves...</div>
+        </div>
+        <div class="col">
+          <h2>The road ahead</h2>
+          <div id="home-road" class="muted">Consulting the journal...</div>
+        </div>
+        <div class="col">
+          <h2>Preparations</h2>
+          <div id="home-prep" class="muted">The checks run each time the launcher opens.</div>
+          <div id="home-mods" class="muted small"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREPARATIONS -->
+    <section class="page" id="page-preparations">
+      <header class="page-head">
+        <h1>Preparations</h1>
+        <p>Everything checked before you set out: the load order, SKSE, your saves and their backups.</p>
+        <div class="head-actions"><button class="ghost" id="rerun">Check again</button><button class="ghost" id="open-mo2">Open Mod Organizer</button></div>
+      </header>
+      <div class="verdict" id="verdict"></div>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <!-- SKILLS / PROGRESS -->
+    <section class="page" id="page-progress">
+      <div class="subtabs" id="progress-tabs">
+        <button data-tab="skills" class="active">Skills</button>
+        <button data-tab="collection">Collection</button>
+        <button data-tab="deeds">Deeds</button>
+      </div>
+      <div class="gain-note" id="progress-sub">&nbsp;</div>
+      <div class="subpage active" id="sub-skills">
+        <div class="sky-grid" id="skills"></div>
+        <div class="attr-bar" id="attrs"></div>
+      </div>
+      <div class="subpage" id="sub-collection">
+        <div class="coll-grid" id="collection"></div>
+      </div>
+      <div class="subpage" id="sub-deeds">
+        <div class="deeds-top">
+          <div class="level-block">
+            <div class="level-num" id="level-num">&nbsp;</div>
+            <div class="level-label">Level</div>
+            <div class="level-meta" id="level-meta">&nbsp;</div>
+          </div>
+          <div class="chart-block">
+            <h2>The road so far <span class="h2-note">&mdash; level &nbsp; <span class="gold">- - total skill</span> &nbsp; over hours played</span></h2>
+            <div id="chart"></div>
+          </div>
+        </div>
+        <div class="columns two">
+          <div class="col"><h2>Deeds <span class="h2-note">gold = this session</span></h2><div id="stats" class="stat-grid"></div></div>
+          <div class="col"><h2>Perks <span class="h2-note" id="perk-count"></span></h2><div id="perks" class="chips"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="page" id="page-journal">
+      <div class="book">
+        <div class="book-page left">
+          <div class="book-title">Journal</div>
+          <div class="book-sub" id="journal-sub">&nbsp;</div>
+          <div class="tabs" id="journal-tabs">
+            <button data-tab="holds" class="active">Holds</button>
+            <button data-tab="unplaced">Unplaced</button>
+            <button data-tab="stale">Untouched</button>
+          </div>
+          <ul class="hold-list" id="hold-list"></ul>
+        </div>
+        <div class="book-page right" id="journal-right"></div>
+      </div>
+    </section>
+
+    <!-- ATLAS -->
+    <section class="page" id="page-atlas">
+      <div class="atlas" id="atlas">
+        <div class="atlas-layer" id="atlas-layer">
+          <img id="atlas-map" src="assets/game/map/tamriel.jpg" alt="" draggable="false">
+          <canvas id="atlas-hold" width="1" height="1"></canvas>
+          <div id="atlas-pins"></div>
+          <div id="atlas-labels"></div>
+        </div>
+        <div class="atlas-tip" id="atlas-tip"></div>
+      </div>
+      <div class="atlas-panel">
+        <h1>Atlas</h1>
+        <div class="atlas-count"><span id="atlas-found">&nbsp;</span><span class="lbl">places found</span></div>
+        <div class="atlas-new" id="atlas-new"></div>
+        <div class="atlas-heard" id="atlas-heard">&nbsp;</div>
+        <div class="atlas-you" id="atlas-you"></div>
+        <div class="atlas-filters" id="atlas-filters"></div>
+        <ul class="atlas-holds" id="atlas-holds"></ul>
+        <div class="atlas-opts"><button class="toggle" id="atlas-fit">Whole map</button></div>
+        <div class="atlas-hint">Scroll to zoom &middot; drag to move &middot; only places already on your map are shown</div>
+      </div>
+    </section>
+
+    <!-- CHRONICLE -->
+    <section class="page" id="page-chronicle">
+      <div class="book diary">
+        <div class="book-page left">
+          <div class="book-title">Chronicle</div>
+          <div class="book-sub">One entry for every time I took up the journey.</div>
+          <ul class="hold-list" id="session-list"></ul>
+          <button class="ink-link" id="open-diary">Open the written log</button>
+        </div>
+        <div class="book-page right" id="chronicle-right"></div>
+      </div>
+    </section>
+
+    <!-- VAULT -->
+    <section class="page" id="page-vault">
+      <header class="page-head">
+        <h1>Vault</h1>
+        <p id="vault-sub">&nbsp;</p>
+        <div class="head-actions">
+          <button class="ghost" id="backup-now">Back up now</button>
+          <button class="ghost" id="open-backups">Open the vault</button>
+          <button class="ghost" id="open-saves">Open save folder</button>
+        </div>
+      </header>
+      <table class="vault" id="vault-table"></table>
+      <p class="muted small">Restore puts a save back in the save folder as your newest save, so Continue picks it up.
+        Your current saves are backed up first and nothing in the save folder is replaced.</p>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <header class="page-head">
+        <h1>Settings</h1>
+        <p>Changes take effect at once and are kept for next time.</p>
+        <div class="head-actions"><button class="ghost" id="settings-reset">Restore defaults</button></div>
+      </header>
+      <div class="settings" id="settings"></div>
+      <div class="setting-hint" id="setting-hint">&nbsp;</div>
+    </section>
+  </main>
+
+  <footer id="hud">
+    <div class="hud-left">
+      <div class="hud-name" id="hud-name">&nbsp;</div>
+      <div class="hud-sub" id="hud-sub">&nbsp;</div>
+    </div>
+    <div class="hud-level">
+      <div class="lvl-label">Level <span id="hud-level">&nbsp;</span></div>
+      <div class="lvl-bar"><div class="cap l"></div><div class="track"><div class="fill" id="hud-xp"></div></div><div class="cap r"></div></div>
+    </div>
+    <div class="hud-right">
+      <div class="status" id="status"><span class="sigil"></span><span id="status-text">Awakening...</span></div>
+      <div class="warm" id="warm" hidden><span id="warm-text"></span><div class="warm-bar"><div class="warm-fill" id="warm-fill"></div></div></div>
+      <div class="keys">
+        <button class="toggle" id="toggle-music">Music</button><button class="toggle" id="toggle-sfx">Sounds</button>
+        <span class="key">Enter</span> Continue <span class="key">&uarr;&darr;</span> Select <span class="key">Esc</span> Back
+      </div>
+    </div>
+  </footer>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="overlay-box">
+      <div class="overlay-title" id="overlay-title"></div>
+      <div class="overlay-text" id="overlay-text"></div>
+      <div class="overlay-actions" id="overlay-actions"></div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightbox-img" alt="">
+    <div class="lightbox-bar"><span class="arw" id="lightbox-prev">&#9664;</span><span id="lightbox-cap"></span><span class="arw" id="lightbox-next">&#9654;</span></div>
+  </div>
+
+  <div id="tree-view" class="tree-view hidden"><div class="star-sign tree big" id="tree-box"></div></div>
+
+  <div id="recap" class="recap hidden"><div class="recap-box" id="recap-box"></div></div>
+
+  <div id="intro"><div class="intro-hint">press any key</div></div>
+  <img id="intro-emblem" src="assets/emblem.png" alt="">
+  <div id="blackout"></div>
+
+  <script src="smoke.js"></script>
+  <!-- the front end, one file per page; plain scripts share their top-level names, so the order matters:
+       core (helpers, sound, navigation) first, boot (the polling loop and self-check) last -->
+  <script src="js/core.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/chronicle.js"></script>
+  <script src="js/vault.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/recap.js"></script>
+  <script src="js/atlas.js"></script>
+  <script src="js/boot.js"></script>
+</body>
+</html>
