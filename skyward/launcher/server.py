@@ -1,6 +1,8 @@
 r"""Skyrim launcher: a local web app in a frameless Edge window (desktop shortcut "Play Skyrim").
 
-Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--port=N] [--prewarm]   (--dry-launch: never start the game, use settings.dry.json, skip the file-cache prewarm unless --prewarm)
+Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--demo] [--port=N] [--prewarm]
+  --dry-launch: never start the game, use settings.dry.json, skip the file-cache prewarm unless --prewarm
+  --demo: an invented character and world instead of your saves and game files (demo.py); implies --dry-launch
 Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the save tools:
   GET  /api/state      everything loaded so far (character, progress, chronicle, preflight, journal, backups)
   GET  /api/thumb.png  the newest save's own screenshot (the one the in-game load menu shows)
@@ -29,9 +31,11 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 if sys.stdout is None or sys.stderr is None:  # pythonw: no console (before anything else can print)
     sys.stdout = sys.stderr = open(os.devnull, "w")
+if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.py picks its file
+    sys.argv.append("--dry-launch")
 
 from .. import paths  # noqa: E402
-from . import api, desktop, game, loading  # noqa: E402
+from . import api, demo, desktop, game, loading  # noqa: E402
 from .appstate import PORT  # noqa: E402
 from .server_data import log  # noqa: E402
 
@@ -44,8 +48,10 @@ def main():
         if "--no-window" not in sys.argv:
             desktop.open_window(url)
         return
-    log("launcher started")
-    if not os.path.exists(os.path.join(HERE, "assets", "game", "sfx", "theme.ogg")):
+    log("launcher started" + (" (demo)" if demo.ON else ""))
+    if demo.ON:  # nothing to read or build: demo.py answers for the saves and the game files
+        pass
+    elif not os.path.exists(os.path.join(HERE, "assets", "game", "sfx", "theme.ogg")):
         try:  # fonts and sounds come from the player's own game files; rebuild them if missing
             from . import build_assets
 
@@ -60,13 +66,14 @@ def main():
             build_assets.map_markers()
         except Exception:
             log("map build failed: " + traceback.format_exc())
-    loading.start_loading()
+    if not demo.ON:
+        loading.start_loading()
+        threading.Thread(target=game.keeper, daemon=True).start()
     if ("--dry-launch" not in sys.argv or "--prewarm" in sys.argv) and not paths.is_running("SkyrimSE.exe"):
         # read the game's archives into Windows' file cache: first launch after a restart ~20 s faster
         from ..launch import prewarm
 
         threading.Thread(target=lambda: prewarm.warm(log=log), daemon=True).start()
-    threading.Thread(target=game.keeper, daemon=True).start()
     if "--no-window" not in sys.argv:
         desktop.edge_proc[0] = desktop.open_window(url)
         desktop.last_ping[0] = time.time() + 20  # give the window time to come up
