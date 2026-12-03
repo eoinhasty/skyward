@@ -106,7 +106,6 @@ def test_restore_copies_the_save_back_as_the_newest(vault, real_run):
     assert (saves / "Current.ess").exists()
 
 
-@pytest.mark.xfail(strict=True, reason="backup() runs first and overwrites the vault copy with the save-folder one")
 def test_restore_never_replaces_a_different_save_with_the_same_name(vault, real_run):
     saves, folder = vault
     write_save(folder, "Save1.ess", size=64)

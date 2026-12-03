@@ -321,13 +321,14 @@ def restore_save(name):
         return {"ok": False, "error": "That save is not in the vault."}
     if "--dry-launch" in sys.argv:  # tests never change the real save folder
         return {"ok": True, "dry": True}
-    save_backup.backup(PROFILE)
     src, dst = os.path.join(vault, name), os.path.join(paths.saves_dir(PROFILE), name)
+    # Check before backup(), which would copy the save-folder version over the vault's.
     if os.path.exists(dst) and os.path.getsize(dst) != os.path.getsize(src):
         return {
             "ok": False,
             "error": "A different save with that name is already in the save folder, so nothing was changed.",
         }
+    save_backup.backup(PROFILE)
     import shutil
 
     cos_src, cos_dst = os.path.splitext(src)[0] + ".skse", os.path.splitext(dst)[0] + ".skse"
