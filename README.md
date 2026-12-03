@@ -83,6 +83,7 @@ the save folder and keeps its own settings file.
 | `skyward/launcher/demo.py` | The `--demo` mode: an invented character in place of your saves, with stand-in art when the game's isn't built |
 | `tests/` | Unit tests, the browser self-test and the screenshot script |
 | `docs/screenshots/` | The README's screenshots, taken from the demo |
+| `CHANGELOG.md` | What changed in each version |
 
 Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
 only takes merges.
