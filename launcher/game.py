@@ -17,8 +17,7 @@ import paths
 import crash_report
 import desktop
 import loading
-import save_backup
-from appstate import PORT, lock, set_state, state
+from appstate import PORT, backup_saves, lock, set_state, state
 from server_data import PROFILE, build_backups, log
 from settings import load_settings
 
@@ -99,7 +98,7 @@ def watch_loop():
         log("game closed" if watch["seen"] else "game never started")
         if not watch["seen"]:
             return
-        copied, _ = save_backup.backup(PROFILE)
+        copied, _ = backup_saves()
         watch["backups"] += len(copied)
         recap = {
             "id": int(time.time()),
@@ -154,7 +153,7 @@ def keeper():
         try:
             if game_running():
                 last = time.time()
-                copied, _ = save_backup.backup(PROFILE)
+                copied, _ = backup_saves()
                 if copied:
                     log("backed up %d save(s) while playing" % len(copied))
                     if watch["on"]:

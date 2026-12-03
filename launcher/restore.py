@@ -7,6 +7,7 @@ import time
 
 import paths
 
+import appstate
 import game
 import loading
 import save_backup
@@ -35,7 +36,7 @@ def restore_save(name):
             "ok": False,
             "error": "A different save with that name is already in the save folder, so nothing was changed.",
         }
-    save_backup.backup(PROFILE)
+    appstate.backup_saves()
     cos_src, cos_dst = os.path.splitext(src)[0] + ".skse", os.path.splitext(dst)[0] + ".skse"
     if not os.path.exists(dst):
         if os.path.exists(cos_src):

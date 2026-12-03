@@ -9,6 +9,7 @@ import time
 
 import paths
 
+import appstate
 import crash_report
 import game
 import save_backup
@@ -67,7 +68,7 @@ def hide_window():
 def quit_soon():
     def bye():
         try:  # last copy of anything new, so "already backed up" holds
-            save_backup.backup(PROFILE)
+            appstate.backup_saves()
         except Exception:
             pass
         time.sleep(0.2)

@@ -160,3 +160,22 @@ def test_vault_reads_each_backup_only_once(vault, loads, monkeypatch):
     server_data.build_backups()
 
     assert len(reads) == 1
+
+
+# ------------------------------------------------------------------ test runs and the vault
+def test_a_test_run_never_writes_to_the_vault(save_dirs):
+    saves, vault = save_dirs
+    write_save(saves, "Save1.ess")
+
+    assert appstate.backup_saves() == ([], [])
+    assert not (vault / server_data.PROFILE / "Save1.ess").exists()
+
+
+def test_a_real_run_backs_up_new_saves(save_dirs, real_run):
+    saves, vault = save_dirs
+    write_save(saves, "Save1.ess")
+
+    copied, _ = appstate.backup_saves()
+
+    assert copied
+    assert (vault / server_data.PROFILE / "Save1.ess").exists()
