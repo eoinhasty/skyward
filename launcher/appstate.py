@@ -4,7 +4,8 @@ import sys
 import threading
 import traceback
 
-from server_data import log
+import save_backup
+from server_data import PROFILE, log
 
 PORT = 47321
 for _a in sys.argv:  # --port=N: a second instance (tests) beside a launcher that is already open
@@ -48,6 +49,13 @@ def step(name, fn):
         with lock:
             state["errors"].append({"step": name, "error": err.strip().splitlines()[-1]})
         return None
+
+
+def backup_saves():
+    """Copy new saves to the vault -> (copied, pruned). A test run (--dry-launch) never writes to the vault."""
+    if "--dry-launch" in sys.argv:
+        return [], []
+    return save_backup.backup(PROFILE)
 
 
 def snapshot():

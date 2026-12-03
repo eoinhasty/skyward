@@ -12,9 +12,8 @@ import desktop
 import game
 import loading
 import restore
-import save_backup
 from appstate import PORT, cache, set_state
-from server_data import PROFILE, build_backups, log, priorities, shot_image
+from server_data import build_backups, log, priorities, shot_image
 from settings import CHOICES, DEFAULTS, RANGES, load_settings, save_settings
 
 HERE = desktop.HERE
@@ -117,7 +116,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/reload":
             return self.send_json({"ok": loading.start_loading()})
         if p == "/api/backup":
-            copied, pruned = save_backup.backup(PROFILE)
+            copied, pruned = appstate.backup_saves()
             set_state(backups=build_backups())
             return self.send_json({"ok": True, "copied": len(copied), "pruned": len(pruned)})
         if p == "/api/restore":
