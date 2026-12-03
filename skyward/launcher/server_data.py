@@ -3,6 +3,7 @@ screenshots), backups, atlas, quest priorities. server.py serves these; the laun
 
 import datetime
 import io
+import logging
 import os
 import struct
 import traceback
@@ -53,6 +54,13 @@ def log(msg):
             f.write("%s %s\n" % (datetime.datetime.now().strftime("%H:%M:%S"), msg))
     except OSError:
         pass
+
+
+class LogHandler(logging.Handler):
+    """Warnings from the save tools (logging) go to launcher.log too."""
+
+    def emit(self, record):
+        log(self.format(record))
 
 
 # ------------------------------------------------------------------------------------ data builders

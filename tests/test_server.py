@@ -1,7 +1,12 @@
 """The launcher server's logic: settings validation, the update row, restoring from the vault and the vault list."""
 
+import json
+import logging
 import os
 import sys
+import threading
+import urllib.error
+import urllib.request
 
 import pytest
 from conftest import ess_bytes, write_save
@@ -183,3 +188,44 @@ def test_the_test_hooks_reach_only_a_test_run(monkeypatch):
     assert api.test_hooks_blocked("/js/testing.js")
     assert api.test_hooks_blocked("/js/testing.js?v=2")
     assert not api.test_hooks_blocked("/js/boot.js")
+
+
+# ------------------------------------------------------------------ errors
+@pytest.fixture
+def log_file(tmp_path, monkeypatch):
+    path = tmp_path / "launcher.log"
+    monkeypatch.setattr(server_data, "LOG", str(path))
+    return path
+
+
+def test_a_failing_route_is_logged_and_answered(log_file, monkeypatch):
+    def boom():
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(appstate, "backup_saves", boom)
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/backup" % port, data=b"{}")
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req, timeout=5)
+        body = json.loads(e.value.read())
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert e.value.code == 500
+    assert body["ok"] is False and "disk full" in body["error"]
+    assert "POST /api/backup failed" in log_file.read_text()
+
+
+def test_warnings_from_the_save_tools_reach_the_log(log_file):
+    handler = server_data.LogHandler()
+    logger = logging.getLogger("skyward.saves.skydata")
+    logger.addHandler(handler)
+    try:
+        logger.warning("skipped %s", "x.bsa")
+    finally:
+        logger.removeHandler(handler)
+    assert "skipped x.bsa" in log_file.read_text()

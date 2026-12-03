@@ -37,7 +37,11 @@ function renderModlist(m) {
   $("#home-mods").innerHTML = `<div class="kv" style="margin-top:12px"><div class="k">Mods</div><div>${m.mods} active</div>`
     + (m.newest ? `<div class="k">Newest</div><div>${esc(m.newest)} · ${esc(when(m.newest_at))}</div>` : "") + "</div>";
 }
-onClick("#backup-now", async () => { const r = await api("/api/backup", {}); overlay("Vault", `${plural(r.copied, "new save")} backed up.`, [["Close", hideOverlay, true]]); poll(); });
+onClick("#backup-now", async () => {
+  const r = await api("/api/backup", {});
+  overlay("Vault", r.ok ? `${plural(r.copied, "new save")} backed up.` : esc(r.error), [["Close", hideOverlay, true]]);
+  poll();
+});
 openOnClick("#open-backups", "backups");
 openOnClick("#open-saves", "saves");
 onClick("#open-mo2", async () => { const r = await api("/api/open", { what: "mo2" }); if (!r.ok) overlay("Mod Organizer", esc(r.error || "Could not open it."), [["Close", hideOverlay, true]]); });

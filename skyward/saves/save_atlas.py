@@ -12,11 +12,14 @@ Run:  python -m skyward.saves.save_atlas      prints the found markers by hold (
 """
 
 import collections
+import logging
 import struct
 import sys
 
 from . import ess, save_plan, skydata
 from . import save_report as sr
+
+logger = logging.getLogger(__name__)
 
 TAMRIEL_EDID = "Tamriel"
 # TNAM marker type -> icon group. Groups only (no per-type names needed for display).
@@ -163,7 +166,9 @@ def atlas(s, lo, loc=None, before=None):
     try:
         by_marker, by_name, cleared = clearable(s, lo)
     except Exception:
+        logger.warning("atlas: could not tell which places are cleared", exc_info=True)
         by_marker, by_name, cleared = {}, {}, set()
+    unplaced = []
     rows, holds = [], collections.Counter()
     for fid, st in states.items():
         plugin, local, name, tnam = all_markers[fid]
@@ -187,7 +192,7 @@ def atlas(s, lo, loc=None, before=None):
                 near = loc.grid_location(tamriel_id(lo), x, y, near=True)
                 hold = loc.hold(near)[0] if near else None
         except Exception:
-            pass
+            unplaced.append(name)
         place = by_marker.get(fid) or by_name.get(name)
         found = bool(st & 2)
         rows.append(
@@ -204,6 +209,8 @@ def atlas(s, lo, loc=None, before=None):
                 "new": bool(found and before is not None and name not in before),
             }
         )
+    if unplaced:
+        logger.warning("atlas: no hold found for %d place(s), e.g. %s", len(unplaced), unplaced[0])
     grid = hold_grid(s, lo, loc)
     labels = hold_labels(s, lo, loc, grid)
     for r in rows:  # far from any tagged map cell: the nearest hold's middle decides
