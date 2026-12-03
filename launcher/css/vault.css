@@ -7,3 +7,6 @@
 .vault td.acts { white-space: nowrap; width: 1%; }
 .vault .mini { font-size: 15px; padding: 2px 10px; margin-left: 6px; opacity: 0; transition: opacity .15s; }
 .vault tr:hover .mini, .vault .mini:focus-visible { opacity: 1; }
+.vault tr.risky td:first-child { color: var(--warn); }
+.gone { color: var(--warn); font-size: .8em; letter-spacing: .04em; }
+#overlay-text .gone { font-size: inherit; letter-spacing: normal; }

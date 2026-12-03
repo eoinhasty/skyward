@@ -56,7 +56,7 @@ from ess import misc_stats, saved_globals  # noqa: E402
 # the report sections in their own modules; names other tools use as sr.<name> are imported here as well
 from save_farm import farm  # noqa: E402
 from save_followers import followers  # noqa: E402
-from save_health import health, health_numbers, plugin_diff, plugins, scripts  # noqa: E402,F401
+from save_health import health, health_numbers, plugin_diff, plugins, profile_plugins, scripts  # noqa: E402,F401
 from save_quests import quest_data, quest_records, quest_state, quests  # noqa: E402,F401
 from save_vendors import vendors  # noqa: E402
 

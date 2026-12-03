@@ -4,7 +4,8 @@ function renderVault(b) {
   if (!b || !changed("vault", b)) return;
   $("#vault-sub").textContent = `${plural(b.count, "save")} kept safe on another drive (${(b.size / 1048576).toFixed(0)} MB). Everything from the last ${b.keep_days} days, then one per day.`;
   $("#vault-table").innerHTML = `<tr><th>Save</th><th>Saved</th><th class="r">Size</th><th></th></tr>`
-    + b.saves.map((s, i) => `<tr class="${/^Save\d/.test(s.name) ? "hard" : ""}"><td>${esc(s.name)}</td><td>${esc(when(s.time))}</td><td class="r">${(s.size / 1048576).toFixed(1)} MB</td>`
+    + b.saves.map((s, i) => `<tr class="${/^Save\d/.test(s.name) ? "hard" : ""}${s.missing?.length ? " risky" : ""}"><td>${esc(s.name)}`
+      + (s.missing?.length ? ` <span class="gone" data-tip="${esc(s.missing.join(", "))}">${plural(s.missing.length, "plugin")} gone</span>` : "") + `</td><td>${esc(when(s.time))}</td><td class="r">${(s.size / 1048576).toFixed(1)} MB</td>`
       + `<td class="r acts"><button class="ghost mini" data-i="${i}">Restore</button><button class="ghost mini" data-i="${i}" data-play="1">Restore &amp; play</button></td></tr>`).join("");
   $$("#vault-table button").forEach((btn) => {
     btn.onmouseenter = focusSound;
@@ -13,9 +14,13 @@ function renderVault(b) {
 }
 function askRestore(s, andPlay) {
   if (S && S.game_running) return overlay("Vault", "Close Skyrim first, then restore.", [["Close", hideOverlay, true]]);
-  overlay(andPlay ? "Restore and play" : "Restore", `<b>${esc(s.name)}</b><br>saved ${esc(when(s.time))}<br><br>`
+  const gone = s.missing || [], label = andPlay ? "Restore and play" : "Restore";
+  overlay(label, `<b>${esc(s.name)}</b><br>saved ${esc(when(s.time))}<br><br>`
+    + (gone.length ? `<span class="gone">This save uses ${plural(gone.length, "plugin")} that won't load now:</span> `
+      + `${esc(gone.slice(0, 8).join(", "))}${gone.length > 8 ? ` and ${gone.length - 8} more` : ""}. `
+      + "Anything in the save from them would be dropped. Turn them back on in Mod Organizer first, or restore anyway.<br><br>" : "")
     + "It goes back into the save folder as your newest save. Your current saves are backed up first and none of them is replaced.",
-    [[andPlay ? "Restore and play" : "Restore", () => doRestore(s, andPlay), true], ["Cancel", hideOverlay]]);
+    [[gone.length ? label + " anyway" : label, () => doRestore(s, andPlay), true], ["Cancel", hideOverlay]]);
 }
 async function doRestore(s, andPlay) {
   overlay("Vault", "Restoring...", []);
