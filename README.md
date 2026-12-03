@@ -19,8 +19,8 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 | ![Home](docs/screenshots/continue.jpg) | ![Progress](docs/screenshots/progress.jpg) |
 | ![Atlas](docs/screenshots/atlas.jpg) | ![Vault](docs/screenshots/vault.jpg) |
 
-These come from the demo (`python -m skyward.launcher --demo`): an invented character on an invented
-island, with no game files. With your own install, the pages use Skyrim's fonts, map and backdrops.
+These come from the demo (`python -m skyward.launcher --demo`): an invented character and progress, shown
+with the fonts, map and backdrops built from the game in step 2 of Setup.
 
 ## Requirements
 
@@ -48,8 +48,8 @@ island, with no game files. With your own install, the pages use Skyrim's fonts,
 
    Or run `pip install -e .` once, after which the `skyward` command starts it from anywhere.
 
-To look around without Skyrim, start it with `--demo`. It shows an invented character and never reads
-your saves or game files, or starts the game.
+To look around first, start it with `--demo`. It shows an invented character, never reads your saves and
+never starts the game. It uses the art from step 2 if you've built it, and draws stand-ins otherwise.
 
 ## Development
 
@@ -79,7 +79,7 @@ the save folder and keeps its own settings file.
 | `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
 | `skyward/launch/` | Pre-launch checks, the Nexus update check and the file-cache warm-up |
 | `skyward/launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
-| `skyward/launcher/demo.py` | The `--demo` mode: invented data and pictures in place of your saves and game files |
+| `skyward/launcher/demo.py` | The `--demo` mode: an invented character in place of your saves, with stand-in art when the game's isn't built |
 | `tests/` | Unit tests, the browser self-test and the screenshot script |
 | `docs/screenshots/` | The README's screenshots, taken from the demo |
 
