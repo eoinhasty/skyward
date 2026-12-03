@@ -114,6 +114,21 @@ def wait_for_server(seconds=60):
     return False
 
 
+def wait_for_load(seconds=120):
+    """Wait until the server has read the saves. Headless Edge runs on virtual time, which races ahead between
+    the page's polls, so its own waits can run out long before a slow load finishes."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(BASE + "api/state", timeout=5) as r:
+                if not json.load(r).get("busy"):
+                    return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.5)
+    return False
+
+
 def main():
     if not os.path.exists(EDGE):
         print("selftest: Edge not found, skipped")
@@ -144,6 +159,9 @@ def main():
             print("selftest: the server did not start; see " + log.name)
             return 1
         start = time.time()
+        if not wait_for_load():
+            print("selftest: the server did not finish loading; see " + log.name)
+            return 1
 
         tests = results(page_report("continue/selftest", "selftest", os.path.join(work, "edge")))
         for name, problems in tests:
