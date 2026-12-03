@@ -65,7 +65,7 @@ the save folder and keeps its own settings file.
 | `skyward/` | The Python package. Run any of its scripts from this folder with `python -m`, e.g. `python -m skyward.saves.save_report` |
 | `skyward/paths.py` | Every folder Skyward uses, read from `paths.json` |
 | `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
-| `skyward/launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and starting the game |
+| `skyward/launch/` | Pre-launch checks, the Nexus update check and the file-cache warm-up |
 | `skyward/launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
 | `tests/` | Unit tests and the browser self-test |
 
@@ -74,4 +74,4 @@ only takes merges.
 
 ## Credits
 
-The Cinzel and EB Garamond fonts are used under the SIL Open Font License.
+The Cinzel font is used under the SIL Open Font License (`skyward/launcher/assets/fonts/OFL.txt`).

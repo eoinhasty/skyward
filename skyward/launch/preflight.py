@@ -339,23 +339,15 @@ def check_backup():
 
 
 # ------------------------------------------------------------------------------------------ main
-STYLE = {"OK": "32", "WARN": "33;1", "FAIL": "31;1", "INFO": "36", "dim": "90", "bold": "1"}
-
-
-def paint(text, style, color):
-    return "[%sm%s[0m" % (STYLE[style], text) if color else text
-
-
-def show(row, color):
+def show(row):
     status, check, message, details = row
-    print("  %s  %s %s" % (paint("%-4s" % status, status, color), paint("%-9s" % check, "bold", color), message))
+    print("  %-4s  %-9s %s" % (status, check, message))
     for d in details:
-        print(paint("                     " + d, "dim", color))
+        print("                     " + d)
 
 
-def run(fix=False, updates=False, color=False, header=None, *, save_context=None):
-    """Run every check, printing each result as it comes. -> {"FAIL": n, "WARN": n, "INFO": n}.
-    color: ANSI colours (play.py); header(save) -> lines printed above the checks instead of the default title."""
+def run(fix=False, updates=False, *, save_context=None):
+    """Run every check, printing each result as it comes. -> {"FAIL": n, "WARN": n, "INFO": n}."""
     del results[:]
     if save_context is None:
         s = ess.Save(sr.pick_save(None))
@@ -363,14 +355,10 @@ def run(fix=False, updates=False, color=False, header=None, *, save_context=None
     else:
         s, lo = save_context
     char = re.search(r"_([0-9A-F]{8})_", os.path.basename(s.path)).group(1)
-    if header:
-        for line in header(s):
-            print(line)
-    else:
-        print(
-            "PREFLIGHT - %s, newest save %s (%s played)"
-            % (datetime.datetime.now().strftime("%a %b %d %H:%M"), short(s.path), sr.playtime(s.header["game_time"]))
-        )
+    print(
+        "PREFLIGHT - %s, newest save %s (%s played)"
+        % (datetime.datetime.now().strftime("%a %b %d %H:%M"), short(s.path), sr.playtime(s.header["game_time"]))
+    )
     print()
     steps = [
         check_running,
@@ -394,18 +382,12 @@ def run(fix=False, updates=False, color=False, header=None, *, save_context=None
         except Exception as e:  # one broken check must not hide the others
             report("FAIL", getattr(step, "__name__", "check"), "check crashed: %r" % e)
         for row in results[before:]:
-            show(row, color)
+            show(row)
         sys.stdout.flush()
     counts = {k: sum(1 for r in results if r[0] == k) for k in ("FAIL", "WARN", "INFO")}
     print()
     verdict = "NOT READY" if counts["FAIL"] else "READY TO PLAY"
-    print(
-        "  %s  %s"
-        % (
-            paint(verdict, "FAIL" if counts["FAIL"] else "WARN" if counts["WARN"] else "OK", color),
-            paint("%d fail, %d warning, %d note(s)" % (counts["FAIL"], counts["WARN"], counts["INFO"]), "dim", color),
-        )
-    )
+    print("  %s  %d fail, %d warning, %d note(s)" % (verdict, counts["FAIL"], counts["WARN"], counts["INFO"]))
     return counts
 
 
