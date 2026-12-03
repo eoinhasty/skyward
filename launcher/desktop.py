@@ -1,0 +1,131 @@
+"""The launcher's window and what it opens on the desktop: the Edge app window, the heartbeat that ends the
+server when the window is gone, opening folders and files, and quitting."""
+
+import os
+import subprocess
+import sys
+import threading
+import time
+
+import paths
+
+import crash_report
+import game
+import save_backup
+import save_plan
+import save_report as sr
+from appstate import lock, state
+from server_data import PRIORITY_FILE, PROFILE, log
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+last_ping = [time.time()]  # the page's last request: its heartbeat
+edge_proc = [None]  # our own window, if we opened one
+
+
+def open_window(url):
+    profile = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "SkyrimLauncher", "edge")
+    os.makedirs(profile, exist_ok=True)
+    return subprocess.Popen(
+        [
+            EDGE,
+            "--app=" + url,
+            "--user-data-dir=" + profile,
+            "--window-size=1440,880",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-features=Translate,msEdgeSidebar",
+            "--hide-crash-restore-bubble",
+            # keep the heartbeat ticking while the window sits behind the game
+            "--disable-background-timer-throttling",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
+            "--autoplay-policy=no-user-gesture-required",
+        ]
+    )  # the menu music may start on its own
+
+
+def close_window():
+    if edge_proc[0] is not None:
+        try:
+            edge_proc[0].terminate()
+        except OSError:
+            pass
+        edge_proc[0] = None
+
+
+def hide_window():
+    """Close the window but keep the server (watching the game)."""
+
+    def later():
+        time.sleep(1.0)
+        close_window()
+
+    threading.Thread(target=later, daemon=True).start()
+
+
+def quit_soon():
+    def bye():
+        try:  # last copy of anything new, so "already backed up" holds
+            save_backup.backup(PROFILE)
+        except Exception:
+            pass
+        time.sleep(0.2)
+        close_window()
+        os._exit(0)
+
+    threading.Thread(target=bye, daemon=True).start()
+
+
+def watchdog():
+    while True:
+        time.sleep(2)
+        quiet = time.time() - last_ping[0]
+        # our own window still open: allow a long silence (a hidden window's timers can still be slowed
+        # to once a minute); otherwise 8 s without a heartbeat means the window is gone
+        alive = edge_proc[0] is not None and edge_proc[0].poll() is None
+        if quiet > (600 if alive else 8) and not game.watch["on"]:
+            log("window closed - exiting")
+            os._exit(0)
+
+
+def open_thing(what):
+    if what == "priority" and os.path.exists(PRIORITY_FILE):
+        os.startfile(PRIORITY_FILE)
+        return {"ok": True}
+    if what == "mo2":
+        if paths.is_running("ModOrganizer.exe"):
+            return {"ok": False, "error": "Mod Organizer is already open."}
+        if "--dry-launch" not in sys.argv:
+            subprocess.Popen(
+                [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", PROFILE],
+                cwd=paths.MO2,
+                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+            )
+        return {"ok": True}
+    if what == "analyzer":
+        os.startfile(crash_report.ANALYZER)
+        return {"ok": True}
+    if what == "crashlog":
+        with lock:
+            rc = state.get("recap") or {}
+        path = (rc.get("crash") or {}).get("path") or crash_report.newest()
+        if path and os.path.exists(path):
+            try:  # put the log on the clipboard too, ready to paste into the analyzer
+                subprocess.run(
+                    ["clip"], input=open(path, "rb").read(), creationflags=subprocess.CREATE_NO_WINDOW, timeout=10
+                )
+            except Exception:
+                pass
+            os.startfile(path)
+            return {"ok": True}
+        return {"ok": False, "error": "not found"}
+    target = {
+        "backups": save_backup.dest_dir(PROFILE),
+        "saves": paths.saves_dir(PROFILE),
+        "diary": os.path.join(sr.OUT_DIR, save_plan.DIARY),
+    }.get(what)
+    if target and os.path.exists(target):
+        os.startfile(target)
+        return {"ok": True}
+    return {"ok": False, "error": "not found"}

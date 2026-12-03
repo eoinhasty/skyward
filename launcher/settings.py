@@ -1,0 +1,67 @@
+"""Launcher settings. The page reads and writes them through /api/settings; the server uses the ones that change
+what it does (checks, backups, launch gate). Unknown keys and out-of-range values are dropped."""
+
+import os
+import sys
+
+import paths
+
+import save_backup
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SETTINGS_FILE = os.path.join(
+    HERE, "settings.dry.json" if "--dry-launch" in sys.argv else "settings.json"
+)  # tests never touch the real one
+DEFAULTS = {
+    "music": True,
+    "music_volume": 45,
+    "sfx": True,
+    "sfx_volume": 80,  # sound
+    "intro": True,
+    "smoke": True,
+    "backdrop": "changing",
+    "brightness": 82,  # look
+    "warn_gate": True,
+    "close_after_launch": True,  # launching
+    "check_updates": True,
+    "keep_days": 14,  # checks and the vault
+    "watch": True,
+    "recap": True,  # while you play
+}
+CHOICES = {"backdrop": ["changing", "fixed"], "keep_days": [7, 14, 30, 60, 90]}
+RANGES = {"music_volume": (0, 100), "sfx_volume": (0, 100), "brightness": (40, 120)}
+
+
+def clean_settings(d):
+    out = {}
+    for k, v in (d or {}).items():
+        if k not in DEFAULTS:
+            continue
+        default = DEFAULTS[k]
+        if isinstance(default, bool):
+            if isinstance(v, bool):
+                out[k] = v
+        elif k in CHOICES:
+            if v in CHOICES[k]:
+                out[k] = v
+        elif k in RANGES and isinstance(v, (int, float)) and not isinstance(v, bool):
+            lo, hi = RANGES[k]
+            out[k] = int(max(lo, min(hi, round(v))))
+    return out
+
+
+def load_settings():
+    saved = paths.read_json(SETTINGS_FILE, {})
+    return dict(DEFAULTS, **(clean_settings(saved) if isinstance(saved, dict) else {}))
+
+
+def save_settings(changes, reset=False):
+    cur = dict(DEFAULTS) if reset else load_settings()
+    cur.update(clean_settings(changes))
+    paths.write_json(SETTINGS_FILE, cur, indent=2)
+    apply_settings(cur)
+    return cur
+
+
+def apply_settings(cfg):
+    save_backup.KEEP_DAYS = cfg["keep_days"]

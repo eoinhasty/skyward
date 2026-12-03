@@ -8,7 +8,7 @@ import zlib
 
 import pytest
 
-# server.py picks its settings file from argv at import time; the dry one is never the real settings.json
+# settings.py picks its settings file from argv at import time; the dry one is never the real settings.json
 if "--dry-launch" not in sys.argv:
     sys.argv.append("--dry-launch")
 
