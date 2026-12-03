@@ -4,10 +4,13 @@ screenshots), backups, atlas, quest priorities. server.py serves these; the laun
 import datetime
 import io
 import os
+import struct
 import traceback
+import zlib
 
 import paths
 
+import ess
 import save_backup
 import save_changes as sc
 import save_plan
@@ -346,8 +349,29 @@ def build_journal(s, lo, cur, snaps, loc=None):
     }
 
 
+_plugin_lists = {}  # (path, size, mtime) -> plugins of a vault save, so each backup is read once
+
+
+def missing_plugins(path, loads):
+    """Plugins a save uses that won't load now (loads(name) -> bool), or None if the save can't be read."""
+    st = os.stat(path)
+    key = (path, st.st_size, st.st_mtime)
+    if key not in _plugin_lists:
+        try:
+            full, light = ess.read_plugins(path)
+            _plugin_lists[key] = full + light
+        except (OSError, ValueError, IndexError, struct.error, zlib.error):
+            _plugin_lists[key] = None
+    used = _plugin_lists[key]
+    return None if used is None else [p for p in used if not loads(p)]
+
+
 def build_backups():
     d = save_backup.dest_dir(PROFILE)
+    try:
+        _, loads = sr.profile_plugins()
+    except OSError:  # no profile to compare with: mark nothing
+        loads = None
     rows = []
     for name in os.listdir(d):
         if name.lower().endswith(".ess"):
@@ -358,6 +382,7 @@ def build_backups():
                     "file": name,
                     "size": os.path.getsize(p),
                     "time": datetime.datetime.fromtimestamp(os.path.getmtime(p)).isoformat(timespec="minutes"),
+                    "missing": missing_plugins(p, loads) if loads else None,
                 }
             )
     rows.sort(key=lambda r: r["time"], reverse=True)

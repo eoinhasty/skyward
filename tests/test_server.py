@@ -5,7 +5,8 @@ import sys
 
 import pytest
 import server
-from conftest import write_save
+import server_data
+from conftest import ess_bytes, write_save
 
 
 # ------------------------------------------------------------------ settings
@@ -116,3 +117,42 @@ def test_restore_never_replaces_a_different_save_with_the_same_name(vault, real_
     assert result["ok"] is False
     assert os.path.getsize(saves / "Save1.ess") == 128
     assert os.path.getsize(folder / "Save1.ess") == 64
+
+
+# ------------------------------------------------------------------ the vault list
+@pytest.fixture
+def loads(monkeypatch):
+    """The profile loads Skyrim.esm and Kept.esp only."""
+    monkeypatch.setattr(server_data.sr, "profile_plugins", lambda: (set(), lambda p: p in ("Skyrim.esm", "Kept.esp")))
+    monkeypatch.setattr(server_data, "_plugin_lists", {})
+
+
+def test_vault_marks_saves_that_use_plugins_that_wont_load(vault, loads):
+    _, folder = vault
+    (folder / "Old.ess").write_bytes(ess_bytes(["Skyrim.esm", "Gone.esp"], ["Gone Too.esl"]))
+    (folder / "Fine.ess").write_bytes(ess_bytes(["Skyrim.esm", "Kept.esp"]))
+
+    rows = {r["file"]: r for r in server_data.build_backups()["saves"]}
+
+    assert rows["Old.ess"]["missing"] == ["Gone.esp", "Gone Too.esl"]
+    assert rows["Fine.ess"]["missing"] == []
+
+
+def test_vault_leaves_unreadable_saves_unmarked(vault, loads):
+    _, folder = vault
+    write_save(folder, "Broken.ess")
+
+    assert server_data.build_backups()["saves"][0]["missing"] is None
+
+
+def test_vault_reads_each_backup_only_once(vault, loads, monkeypatch):
+    _, folder = vault
+    (folder / "Old.ess").write_bytes(ess_bytes(["Gone.esp"]))
+    reads = []
+    real = server_data.ess.read_plugins
+    monkeypatch.setattr(server_data.ess, "read_plugins", lambda p: reads.append(p) or real(p))
+
+    server_data.build_backups()
+    server_data.build_backups()
+
+    assert len(reads) == 1

@@ -13,12 +13,15 @@ from paths import saves_dir
 SAVES = saves_dir("Default")
 
 
-def lz4_block(src, out_size, prefix=None):
-    """Pure-Python LZ4 block decompressor (prefix = earlier output for linked frame blocks)."""
+def lz4_block(src, out_size, prefix=None, limit=None):
+    """Pure-Python LZ4 block decompressor (prefix = earlier output for linked frame blocks).
+    limit: stop once at least this many bytes are out and return only those (no size check)."""
     dst = bytearray(prefix) if prefix else bytearray()
     out_size = None if out_size is None else out_size + len(dst)
     i, n = 0, len(src)
     while i < n:
+        if limit is not None and len(dst) >= limit:
+            return bytes(dst[:limit])
         tok = src[i]
         i += 1
         lit = tok >> 4
@@ -50,9 +53,46 @@ def lz4_block(src, out_size, prefix=None):
         else:  # overlapping copy
             for k in range(ml):
                 dst.append(dst[start + k])
+    if limit is not None:
+        return bytes(dst[:limit])
     if out_size is not None and len(dst) != out_size:
         raise ValueError("LZ4 size mismatch %d != %d" % (len(dst), out_size))
     return bytes(dst)
+
+
+def read_plugins(path):
+    """(full plugins, light plugins) of a save, decompressing only the start of its body. Much quicker than
+    Save(path), for lists of many saves such as the vault."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    r = R(raw)
+    if r.take(13) != b"TESV_SAVEGAME":
+        raise ValueError("not a Skyrim save")
+    hsize = r.u32()
+    body_at = r.o + hsize
+    version = r.u32()
+    r.u32()  # save number
+    r.ws(), r.u32(), r.ws(), r.ws(), r.ws()  # name, level, location, game time, race
+    r.o += 2 + 4 + 4 + 8  # sex, xp, xp needed, filetime
+    w, h = r.u32(), r.u32()
+    compression = r.u16() if version >= 12 else 0
+    r.o = body_at + w * h * (4 if version >= 11 else 3)
+
+    def body(n):  # the first n bytes of the body
+        if not compression:
+            return raw[r.o : r.o + n]
+        usize, csize = struct.unpack_from("<II", raw, r.o)
+        comp = raw[r.o + 8 : r.o + 8 + csize]
+        n = min(n, usize)
+        return lz4_block(comp, usize, limit=n) if compression == 2 else zlib.decompressobj().decompress(comp, n)
+
+    info_size = struct.unpack_from("<I", body(5), 1)[0]
+    b = R(body(5 + info_size))
+    form_version = b.u8()
+    b.u32()
+    plugins = [b.ws() for _ in range(b.u8())]
+    light = [b.ws() for _ in range(b.u16())] if form_version >= 78 else []
+    return plugins, light
 
 
 class R:
