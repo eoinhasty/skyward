@@ -14,6 +14,14 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 - **Chronicle** is a diary of each play session, with its screenshots.
 - **Vault** keeps your save backups on another drive and restores any of them.
 
+| | |
+| --- | --- |
+| ![Home](docs/screenshots/continue.jpg) | ![Progress](docs/screenshots/progress.jpg) |
+| ![Atlas](docs/screenshots/atlas.jpg) | ![Vault](docs/screenshots/vault.jpg) |
+
+These come from the demo (`python -m skyward.launcher --demo`): an invented character on an invented
+island, with no game files. With your own install, the pages use Skyrim's fonts, map and backdrops.
+
 ## Requirements
 
 - Windows 10 or 11, with Microsoft Edge.
@@ -40,6 +48,9 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 
    Or run `pip install -e .` once, after which the `skyward` command starts it from anywhere.
 
+To look around without Skyrim, start it with `--demo`. It shows an invented character and never reads
+your saves or game files, or starts the game.
+
 ## Development
 
 ```
@@ -53,6 +64,7 @@ git config core.hooksPath .githooks
 | Unit tests | `pytest` | on every commit, and in CI |
 | Tests against a real install | `pytest -m local` | by hand |
 | Launcher self-test | `python tests/selftest.py` | before each merge into `main` (about 10 s) |
+| README screenshots | `python tests/screenshots.py` | by hand, after a page changes |
 
 The self-test starts a second launcher on port 47399 with `--no-window --dry-launch`, opens it in
 headless Edge, and visits every page and flow. A dry launch never starts the game, never writes to
@@ -67,7 +79,9 @@ the save folder and keeps its own settings file.
 | `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
 | `skyward/launch/` | Pre-launch checks, the Nexus update check and the file-cache warm-up |
 | `skyward/launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
-| `tests/` | Unit tests and the browser self-test |
+| `skyward/launcher/demo.py` | The `--demo` mode: invented data and pictures in place of your saves and game files |
+| `tests/` | Unit tests, the browser self-test and the screenshot script |
+| `docs/screenshots/` | The README's screenshots, taken from the demo |
 
 Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
 only takes merges.
