@@ -72,6 +72,10 @@ the save folder and keeps its own settings file.
 Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
 only takes merges.
 
+## Licence
+
+Skyward is released under the MIT License (see `LICENSE`).
+
 ## Credits
 
 The Cinzel font is used under the SIL Open Font License (`skyward/launcher/assets/fonts/OFL.txt`).
