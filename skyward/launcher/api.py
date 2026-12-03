@@ -59,7 +59,28 @@ class Handler(SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin")
         return origin is None or origin in {"http://" + h for h in own}
 
+    def guarded(self, route):
+        """Run one request; a failure is logged and answered with a 500 the page can show, not a dropped line."""
+        try:
+            route()
+        except ConnectionError:
+            raise
+        except Exception:
+            err = traceback.format_exc()
+            log("%s %s failed:\n%s" % (self.command, self.path, err))
+            try:
+                msg = "Something went wrong (%s). The details are in launcher.log." % err.strip().splitlines()[-1]
+                self.send_json({"ok": False, "error": msg}, 500)
+            except OSError:
+                pass
+
     def do_GET(self):
+        self.guarded(self.get)
+
+    def do_POST(self):
+        self.guarded(self.post)
+
+    def get(self):
         if not self.local_ok():
             return self.send_json({"error": "forbidden"}, 403)
         desktop.last_ping[0] = time.time()
@@ -102,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "not here"}, 404)
         return super().do_GET()
 
-    def do_POST(self):
+    def post(self):
         if not self.local_ok():
             return self.send_json({"error": "forbidden"}, 403)
         desktop.last_ping[0] = time.time()
@@ -151,7 +172,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     def handle_error(self, request, client_address):
-        """A window closing mid-download is normal; anything else is logged in full."""
+        """A window closing mid-download is normal; anything else is logged in full (in launcher.log: stderr goes
+        nowhere under pythonw)."""
         if isinstance(sys.exc_info()[1], ConnectionError):
             return
-        super().handle_error(request, client_address)
+        log("request from %s failed:\n%s" % (client_address[0], traceback.format_exc()))

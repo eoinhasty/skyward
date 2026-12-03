@@ -22,6 +22,7 @@ This file only starts things. appstate.py holds the shared state, settings.py th
 everything, game.py launches and watches the game, restore.py restores from the vault, desktop.py is the
 window and the desktop, api.py the HTTP routes."""
 
+import logging
 import os
 import sys
 import threading
@@ -42,7 +43,7 @@ if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.p
 from .. import paths  # noqa: E402
 from . import api, demo, desktop, game, loading  # noqa: E402
 from .appstate import PORT  # noqa: E402
-from .server_data import log  # noqa: E402
+from .server_data import LogHandler, log  # noqa: E402
 
 
 def main():
@@ -54,6 +55,9 @@ def main():
             desktop.open_window(url)
         return
     log("launcher started" + (" (demo)" if demo.ON else ""))
+    handler = LogHandler()
+    handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
+    logging.getLogger("skyward").addHandler(handler)
     if demo.ON:  # nothing to read or build: demo.py answers for the saves and the game files
         pass
     elif not os.path.exists(os.path.join(HERE, "assets", "game", "sfx", "theme.ogg")):

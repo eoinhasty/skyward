@@ -2,12 +2,15 @@ r"""Read-only lookups into the game's plugins and string tables (for save_report
 Finds plugins the way MO2's Default profile would (modlist priority, then the game Data folder),
 reads selected record types, and resolves localized names from loose or BSA-packed .strings files."""
 
+import logging
 import os
 import struct
 import zlib
 
 from ..paths import GAME_DATA, MO2
 from . import ess
+
+logger = logging.getLogger(__name__)
 
 PROFILE = os.path.join(MO2, "profiles", "Default")
 
@@ -142,8 +145,8 @@ def bsas():
                 if n.lower().endswith(".bsa"):
                     try:
                         _BSAS.append(BSA(os.path.join(d, n)))
-                    except Exception:
-                        pass
+                    except Exception:  # unreadable: its files are left out
+                        logger.warning("skipped %s: could not read it", n, exc_info=True)
     return _BSAS
 
 

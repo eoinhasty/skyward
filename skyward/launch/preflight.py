@@ -22,6 +22,7 @@ Exit code 1 if anything is marked FAIL."""
 import collections
 import datetime
 import glob
+import logging
 import os
 import re
 import shutil
@@ -32,6 +33,8 @@ from .. import paths
 from ..saves import clean_cosaves, ess, save_backup, save_mods, skydata
 from ..saves import save_report as sr
 from . import masters_check
+
+logger = logging.getLogger(__name__)
 
 PROFILE = "Default"
 HISTORY = os.path.join(sr.OUT_DIR, "health_history.json")
@@ -140,7 +143,7 @@ def check_crashes():
 
         details.insert(0, "newest: " + crash_report.analyze(max(logs)[1])["summary"])
     except Exception:
-        pass
+        logger.warning("crash log summary failed", exc_info=True)
     details.append("full logs: " + SKSE_DIR)
     newest = max(t for t, _ in logs)
     recent = datetime.datetime.now() - newest < datetime.timedelta(days=1)

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 
 from .. import paths
 from ..saves import crash_report, save_backup, save_plan
@@ -66,7 +67,7 @@ def quit_soon():
         try:  # last copy of anything new, so "already backed up" holds
             appstate.backup_saves()
         except Exception:
-            pass
+            log("last backup before quitting failed: " + traceback.format_exc())
         time.sleep(0.2)
         close_window()
         os._exit(0)

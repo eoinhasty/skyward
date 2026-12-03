@@ -56,7 +56,7 @@ function setSetting(k, v) {
   clearTimeout(saveTimer);  // sliders send many changes; post them together
   saveTimer = setTimeout(async () => {
     const body = pending; pending = {};
-    try { const r = await api("/api/settings", body); if (r.settings) Object.assign(CFG, r.settings); } catch (e) { /* kept locally */ }
+    const r = await api("/api/settings", body); if (r.settings) Object.assign(CFG, r.settings);  // else kept locally
   }, 250);
 }
 function stepSetting(k, dir) {
@@ -124,6 +124,7 @@ applySettings(true);
 (async () => {
   try {
     const r = await api("/api/settings");
+    if (!r.settings) return;  // server not up yet; the local copy stands
     CFG_META = r;
     // carry over the Music / Sounds switches from before Settings existed
     const old = {};

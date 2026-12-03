@@ -31,7 +31,11 @@ const GAIN = (v, fmt = (x) => `+${x}`) => `<span class="gain" title="gained this
 
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  return (await fetch(path, opt)).json();
+  try {
+    return await (await fetch(path, opt)).json();  // a failed route answers {ok: false, error} with a 500
+  } catch (e) {  // no answer at all: the service has stopped
+    return { ok: false, failed: true, error: "The launcher service did not answer." };
+  }
 }
 
 let S = null;
@@ -77,7 +81,10 @@ function onClick(el, fn) {
   if (el) el.onclick = (e) => { sfx("ok", 0.4); return fn(e); };
 }
 /* A button that opens one of the server's files or folders (/api/open what=...). */
-const openOnClick = (el, what) => onClick(el, () => api("/api/open", { what }));
+const openOnClick = (el, what) => onClick(el, async () => {
+  const r = await api("/api/open", { what });
+  if (!r.ok) overlay("Open", esc(r.error || "Could not open it."), [["Close", hideOverlay, true]]);
+});
 let themeWanted = false;  // startTheme was called: a theme that loads late starts by itself
 const theme = loadAudio("assets/game/sfx/theme.ogg", () => { if (themeWanted && theme.paused) startTheme(); }); theme.loop = true; theme.volume = 0;
 let themeTarget = CFG.music_volume / 100;  // theme is loudness-normalized to -23 LUFS at build time

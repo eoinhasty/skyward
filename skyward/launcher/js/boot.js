@@ -1,7 +1,9 @@
 "use strict";
 /* ------------------------------------------------------------------ loop */
 async function poll() {
-  try { S = await api("/api/state"); } catch (e) { $("#status-text").textContent = "The launcher service stopped."; return; }
+  const r = await api("/api/state");
+  if (r.ok === false) { $("#status-text").textContent = r.failed ? "The launcher service stopped." : r.error; return; }
+  S = r;
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
   renderProgress(S.progress, S.character);
