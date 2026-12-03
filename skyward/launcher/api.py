@@ -7,7 +7,7 @@ import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import appstate, desktop, game, loading, restore
+from . import appstate, demo, desktop, game, loading, restore
 from .appstate import PORT, cache, set_state
 from .server_data import build_backups, log, priorities, shot_image
 from .settings import CHOICES, DEFAULTS, RANGES, load_settings, save_settings
@@ -37,8 +37,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_bytes(self, data, kind, cache_control):
-        self.send_response(200)
+    def send_bytes(self, data, kind, cache_control, code=200):
+        self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", cache_control)
         self.send_header("Content-Length", str(len(data)))
@@ -63,6 +63,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.local_ok():
             return self.send_json({"error": "forbidden"}, 403)
         desktop.last_ping[0] = time.time()
+        if demo.ON and (answer := demo.get(self.path)):
+            code, data, kind = answer
+            return self.send_bytes(data, kind, "no-cache", code)
         if self.path.startswith("/api/settings"):
             return self.send_json(
                 {"settings": load_settings(), "defaults": DEFAULTS, "choices": CHOICES, "ranges": RANGES}
@@ -109,6 +112,8 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             body = {}
         p = self.path
+        if demo.ON and (answer := demo.post(p)) is not None:
+            return self.send_json(answer)
         if p == "/api/ping":
             if time.time() - last_game_check[0] > 10 and not game.watch["on"]:  # tasklist is slow; 10 s is plenty
                 last_game_check[0] = time.time()
