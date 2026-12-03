@@ -63,7 +63,7 @@ the save folder and keeps its own settings file.
 | `paths.py` | Every folder Skyward uses, read from `paths.json`. Each script imports it first |
 | `saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
 | `launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and starting the game |
-| `launcher/` | The app: a local HTTP server with a JSON API (`server.py`, `server_data.py`) and the page (`index.html`, `js/`, `css/`) |
+| `launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
 | `tests/` | Unit tests and the browser self-test |
 
 Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
