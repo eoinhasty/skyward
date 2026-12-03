@@ -1,8 +1,8 @@
 import json
 
-import paths
-
 import pytest
+
+from skyward import paths
 
 
 def test_no_paths_file_means_the_defaults(tmp_path, monkeypatch):

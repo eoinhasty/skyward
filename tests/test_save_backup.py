@@ -2,8 +2,9 @@ import datetime
 import os
 import time
 
-import save_backup
 from conftest import write_save
+
+from skyward.saves import save_backup
 
 
 def test_backup_copies_new_saves_with_their_cosaves(save_dirs):

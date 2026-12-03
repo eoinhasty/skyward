@@ -33,4 +33,4 @@ jobs:
           node-version: 24
       - name: Syntax-check the launcher scripts
         shell: bash
-        run: for f in launcher/js/*.js launcher/smoke.js; do node --check "$f"; done
+        run: for f in skyward/launcher/js/*.js skyward/launcher/smoke.js; do node --check "$f"; done

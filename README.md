@@ -23,20 +23,22 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 ## Setup
 
 1. Copy `paths.example.json` to `paths.json` and set your folders. Mod Organizer and the backup
-   folder are the important ones, and anything you leave out uses the default in `paths.py`.
+   folder are the important ones, and anything you leave out uses the default in `skyward/paths.py`.
 2. Build the launcher's art and sound from your own game files. This only needs doing once:
 
    ```
-   python -I launcher/build_assets.py
+   python -m skyward.launcher.build_assets
    ```
 
    Skyward includes no game files. This step takes the fonts, sounds, map and backdrops from your own
    install, and they stay on your PC.
-3. Start it:
+3. Start it from this folder:
 
    ```
-   python -I launcher/server.py
+   python -m skyward.launcher
    ```
+
+   Or run `pip install -e .` once, after which the `skyward` command starts it from anywhere.
 
 ## Development
 
@@ -60,10 +62,11 @@ the save folder and keeps its own settings file.
 
 | Path | Holds |
 | --- | --- |
-| `paths.py` | Every folder Skyward uses, read from `paths.json`. Each script imports it first |
-| `saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
-| `launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and starting the game |
-| `launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
+| `skyward/` | The Python package. Run any of its scripts from this folder with `python -m`, e.g. `python -m skyward.saves.save_report` |
+| `skyward/paths.py` | Every folder Skyward uses, read from `paths.json` |
+| `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
+| `skyward/launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and starting the game |
+| `skyward/launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
 | `tests/` | Unit tests and the browser self-test |
 
 Commit subjects follow `type: summary` (feat, fix, docs, chore, refactor, test, style or ci). `main`
