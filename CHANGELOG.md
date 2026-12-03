@@ -1,7 +1,16 @@
 # Changelog
 
-Notable changes to Skyward. Versions follow [Semantic Versioning](https://semver.org); the number lives in
-`skyward/__init__.py`.
+Notable changes to Skyward, in the style of [Keep a Changelog](https://keepachangelog.com): grouped under Added,
+Changed, Fixed, Removed, Deprecated and Security, with changes not yet in a version under Unreleased. Versions
+follow [Semantic Versioning](https://semver.org); the number lives in `skyward/__init__.py`.
+
+## Unreleased
+
+### Fixed
+- A request that failed inside the launcher (a backup, a restore, opening a folder) now shows what went wrong
+  and writes the details to `launcher.log`; before, the button did nothing and left no trace.
+- Problems that were skipped without a word (the last backup on quitting, game archives that can't be read,
+  places the Atlas can't put in a hold) are now noted in `launcher.log`.
 
 ## 0.1.0 (2026-12-03)
 
