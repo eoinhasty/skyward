@@ -14,9 +14,10 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 - **Chronicle** is a diary of each play session, with its screenshots.
 - **Vault** keeps your save backups on another drive and restores any of them.
 
-| | |
+| Home | Progress |
 | --- | --- |
 | ![Home](docs/screenshots/continue.jpg) | ![Progress](docs/screenshots/progress.jpg) |
+| **Atlas** | **Vault** |
 | ![Atlas](docs/screenshots/atlas.jpg) | ![Vault](docs/screenshots/vault.jpg) |
 
 These come from the demo (`python -m skyward.launcher --demo`): an invented character and progress, shown
