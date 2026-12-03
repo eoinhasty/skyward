@@ -20,6 +20,11 @@ HERE = desktop.HERE
 last_game_check = [0.0]
 
 
+def test_hooks_blocked(path):
+    """The test hooks (js/testing.js) are only for test runs; the real launcher gets an empty script."""
+    return path.split("?")[0] == "/js/testing.js" and "--dry-launch" not in sys.argv
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
@@ -92,6 +97,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(data, "image/png", "no-store")
         if self.path in ("/", ""):
             self.path = "/index.html"
+        if test_hooks_blocked(self.path):
+            return self.send_bytes(b"", "text/javascript", "no-cache")
         if self.path.split("?")[0].endswith(".py"):
             return self.send_json({"error": "not here"}, 404)
         return super().do_GET()
