@@ -1,0 +1,150 @@
+"""The HTTP side: the page's files and the JSON API (the routes are listed in server.py)."""
+
+import json
+import sys
+import time
+import traceback
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import appstate
+import desktop
+import game
+import loading
+import restore
+import save_backup
+from appstate import PORT, cache, set_state
+from server_data import PROFILE, build_backups, log, priorities, shot_image
+from settings import CHOICES, DEFAULTS, RANGES, load_settings, save_settings
+
+HERE = desktop.HERE
+last_game_check = [0.0]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=HERE, **kw)
+
+    def log_message(self, *a):
+        pass
+
+    def send_json(self, obj, code=200):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_bytes(self, data, kind, cache_control):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def end_headers(self):
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def local_ok(self):
+        """Requests must come to 127.0.0.1/localhost on our port, and from our own page when a browser says
+        where it comes from: another website open in a browser could otherwise launch, quit or change settings."""
+        own = {"127.0.0.1:%d" % PORT, "localhost:%d" % PORT}
+        if self.headers.get("Host", "") not in own:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin in {"http://" + h for h in own}
+
+    def do_GET(self):
+        if not self.local_ok():
+            return self.send_json({"error": "forbidden"}, 403)
+        desktop.last_ping[0] = time.time()
+        if self.path.startswith("/api/settings"):
+            return self.send_json(
+                {"settings": load_settings(), "defaults": DEFAULTS, "choices": CHOICES, "ranges": RANGES}
+            )
+        if self.path.startswith("/api/state"):
+            snap = appstate.snapshot()
+            pw = sys.modules.get("prewarm")
+            snap["prewarm"] = dict(pw.PROGRESS) if pw else None
+            try:
+                snap["priorities"] = priorities()
+            except Exception:
+                snap["priorities"] = None
+            return self.send_json(snap)
+        if self.path.startswith("/api/shot"):
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                data = shot_image(q.get("n", [""])[0], q.get("w", ["360"])[0])
+            except Exception:
+                log("shot: " + traceback.format_exc())
+                data = None
+            if not data:
+                return self.send_json({"error": "no such screenshot"}, 404)
+            return self.send_bytes(data, "image/jpeg", "max-age=86400")
+        if self.path.startswith("/api/thumb.png"):
+            data = cache["thumb"]
+            if not data:
+                return self.send_json({"error": "no thumbnail"}, 404)
+            return self.send_bytes(data, "image/png", "no-store")
+        if self.path in ("/", ""):
+            self.path = "/index.html"
+        if self.path.split("?")[0].endswith(".py"):
+            return self.send_json({"error": "not here"}, 404)
+        return super().do_GET()
+
+    def do_POST(self):
+        if not self.local_ok():
+            return self.send_json({"error": "forbidden"}, 403)
+        desktop.last_ping[0] = time.time()
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except ValueError:
+            body = {}
+        p = self.path
+        if p == "/api/ping":
+            if time.time() - last_game_check[0] > 10 and not game.watch["on"]:  # tasklist is slow; 10 s is plenty
+                last_game_check[0] = time.time()
+                set_state(game_running=game.game_running())
+            return self.send_json({"ok": True})
+        if p == "/api/launch":
+            return self.send_json(game.launch(bool(body.get("force"))))
+        if p == "/api/reload":
+            return self.send_json({"ok": loading.start_loading()})
+        if p == "/api/backup":
+            copied, pruned = save_backup.backup(PROFILE)
+            set_state(backups=build_backups())
+            return self.send_json({"ok": True, "copied": len(copied), "pruned": len(pruned)})
+        if p == "/api/restore":
+            return self.send_json(restore.restore_save(body.get("file")))
+        if p == "/api/open":
+            return self.send_json(desktop.open_thing(body.get("what")))
+        if p == "/api/settings":
+            reset = bool(body.pop("reset", False))
+            return self.send_json({"ok": True, "settings": save_settings(body, reset)})
+        if p == "/api/hide":
+            if not game.watch["on"]:
+                desktop.quit_soon()
+            else:
+                desktop.hide_window()
+            return self.send_json({"ok": True, "watching": game.watch["on"]})
+        if p == "/api/recap-seen":
+            set_state(recap=None)
+            return self.send_json({"ok": True})
+        if p == "/api/quit":
+            desktop.quit_soon()
+            return self.send_json({"ok": True})
+        return self.send_json({"error": "unknown"}, 404)
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """A window closing mid-download is normal; anything else is logged in full."""
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            return
+        super().handle_error(request, client_address)

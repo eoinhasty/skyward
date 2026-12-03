@@ -1,0 +1,192 @@
+"""Reading everything the pages show, in a background thread: the newest save, the checks, progress, chronicle,
+journal, vault and atlas. Also the Nexus update row, which is asked for separately because it is slow."""
+
+import datetime
+import os
+import threading
+import time
+import traceback
+
+import paths
+
+import ess
+import perk_trees
+import save_atlas
+import save_changes as sc
+import save_plan
+import save_report as sr
+import skydata
+from appstate import cache, lock, set_state, state, step
+from server_data import (
+    PROFILE,
+    build_backups,
+    build_character,
+    build_chronicle,
+    build_journal,
+    build_progress,
+    log,
+    session_base,
+    thumb_png,
+)
+from settings import apply_settings, load_settings
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def build_atlas(s, lo, cur, snaps, loc=None):
+    """The atlas, with the places found since the session began. The start is read from its snapshot's
+    "places" (stored here from now on), or from that save itself while the game still keeps it."""
+    before = None
+    if cur and snaps:
+        base, _sess = session_base(cur, snaps)
+        if base is not cur and base.get("save") != cur.get("save"):
+            before = base.get("places")
+            if before is None and os.path.exists(os.path.join(ess.SAVES, base["save"])):
+                before = os.path.join(ess.SAVES, base["save"])
+            before = set(before) if isinstance(before, list) else before
+    a = save_atlas.atlas(s, lo, loc=loc, before=before)
+    if cur is not None:  # remember what this save had found, for the next session's comparison
+        try:
+            path = sc.snap_path(sr, s.path)
+            snap = sc.load_snapshot(path)
+            if snap is not None and snap.get("places") is None:
+                snap["places"] = sorted(m["name"] for m in a["markers"] if m["found"])
+                sc.save_snapshot(path, snap)
+        except Exception:
+            log("atlas: could not store places: " + traceback.format_exc())
+    return a
+
+
+def load_all():
+    import preflight
+
+    set_state(busy=True, errors=[], game_running=paths.is_running("SkyrimSE.exe"))
+    with lock:
+        state["preflight"] = {"running": False, "results": [], "counts": None}
+    s = step("reading your newest save", lambda: ess.Save(sr.pick_save(None)))
+    if s is None:
+        set_state(busy=False, stage="done")
+        return
+    lo = skydata.LoadOrder(s)
+    with lock:
+        state["preflight"]["running"] = True
+    preflight.results = state["preflight"]["results"]  # stream rows as the checks append them
+
+    cfg = load_settings()
+    apply_settings(cfg)
+
+    def run_checks():
+        counts = preflight.run(fix=True, save_context=(s, lo))  # Nexus updates: in the background, below
+        with lock:
+            state["preflight"]["counts"] = counts
+            state["checks_at"] = datetime.datetime.now().isoformat()
+
+    step("preparing (checks)", run_checks)
+    if cfg["check_updates"]:
+        step("mod updates", check_updates_later)
+    set_state(modlist=step("modlist", build_modlist))
+    with lock:
+        state["preflight"]["running"] = False
+    cache["thumb"] = step("save screenshot", lambda: thumb_png(s))
+    cur = step("taking a snapshot", lambda: sc.snapshot_for(sr, s.path, s, lo))
+    if cur:
+        set_state(character=step("character", lambda: build_character(s, cur)))
+        snaps = step("gathering earlier saves", lambda: sc.all_snapshots(sr, cur["char"], lo)) or [cur]
+        trees = step("perk trees", lambda: perk_trees.trees(lo))
+        set_state(progress=step("progress", lambda: build_progress(cur, snaps, trees)))
+        set_state(chronicle=step("chronicle", lambda: build_chronicle(snaps)))
+        step("diary", lambda: save_plan.write_diary(sr, snaps))
+    set_state(backups=step("backups", build_backups))
+    loc = save_plan.Locator(s, lo)
+    if cur:
+        set_state(journal=step("journal", lambda: build_journal(s, lo, cur, snaps, loc)))
+    set_state(atlas=step("atlas", lambda: build_atlas(s, lo, cur, snaps if cur else None, loc)))
+    set_state(busy=False, stage="done")
+
+
+def start_loading():
+    """Start load_all in the background, unless it is already running. -> whether it started."""
+    with lock:
+        if state.get("_thread") and state["_thread"].is_alive():
+            return False
+        t = threading.Thread(target=load_all, daemon=True)
+        state["_thread"] = t
+    t.start()
+    return True
+
+
+def wait_for_loading():
+    with lock:
+        t = state.get("_thread")
+    if t:
+        t.join()
+
+
+# ------------------------------------------------------------------ mod updates on Nexus
+UPDATES_FILE = os.path.join(HERE, "updates.json")  # the last Nexus answer: asked again after UPDATE_EVERY
+UPDATE_EVERY = 20 * 3600
+updating = [False]
+
+
+def put_update_row(row, at=None):
+    """Put the Nexus row into the checks (replacing an earlier one) and recount."""
+    status, check, msg, det = row
+    if at:
+        msg += " · checked " + datetime.datetime.fromtimestamp(at).strftime("%d %b %H:%M")
+    with lock:
+        pf = state["preflight"]
+        rows = pf["results"]
+        old = next((i for i, r in enumerate(rows) if r[1] == "updates"), None)
+        if old is None:
+            rows.append((status, check, msg, list(det)))
+        else:
+            rows[old] = (status, check, msg, list(det))
+        if pf["counts"] is not None:
+            pf["counts"] = {k: sum(1 for r in rows if r[0] == k) for k in ("FAIL", "WARN", "INFO")}
+
+
+def check_updates_later():
+    """Mod updates on Nexus: the cached answer at once, a fresh one in the background at most once a day
+    (it takes ~20 s, which the checks no longer wait for)."""
+    cached = paths.read_json(UPDATES_FILE, {}) or {}
+    if cached.get("row"):
+        put_update_row(cached["row"], cached.get("at"))
+    if (cached.get("row") and time.time() - cached.get("at", 0) < UPDATE_EVERY) or updating[0]:
+        return
+    if not cached.get("row"):
+        put_update_row(("pending", "updates", "asking Nexus for mod updates...", []))
+
+    def work():
+        updating[0] = True
+        try:
+            import preflight
+
+            row = list(preflight.update_row())
+            if row[0] != "INFO" or not row[2].startswith("could not"):
+                paths.write_json(UPDATES_FILE, {"at": time.time(), "row": row})
+            put_update_row(row, time.time())
+        except Exception:
+            log("update check: " + traceback.format_exc())
+            put_update_row(("INFO", "updates", "could not ask Nexus for updates", []))
+        finally:
+            updating[0] = False
+
+    threading.Thread(target=work, daemon=True).start()
+
+
+def build_modlist():
+    """Size of the modlist and its newest mod (by when its folder was made), for Home."""
+    names = paths.enabled_mods(PROFILE)
+    newest, when = None, 0
+    for n in names:
+        try:
+            t = os.stat(os.path.join(paths.MODS, n)).st_ctime  # creation time on Windows
+        except OSError:
+            continue
+        if t > when:
+            newest, when = n, t
+    return {
+        "mods": len(names),
+        "newest": newest,
+        "newest_at": datetime.datetime.fromtimestamp(when).isoformat(timespec="minutes") if when else None,
+    }
