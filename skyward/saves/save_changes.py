@@ -78,7 +78,7 @@ def take_snapshot(sr, s, lo):
         "playtime": ess.playtime_seconds(h["game_time"]),
         "level": h["level"],
         "location": h["location"],
-        "skills": {name: int(row[0]) for name, row in zip(sr.SKILLS, rows)} if rows else None,
+        "skills": {name: int(row[0]) for name, row in zip(sr.SKILLS, rows, strict=True)} if rows else None,
         "perks": perks,
         "gold": gold,
         "items": dict(items) if counts is not None else None,

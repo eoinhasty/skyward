@@ -103,9 +103,9 @@ def check_skse():
     ]  # debug-symbol helper, not an SKSE plugin
     loaded = len(set(re.findall(r'^loading plugin "(.+)"', text, re.M)))
     bad = [
-        l.strip()
-        for l in text.splitlines()
-        if re.search(r"couldn't load|incompatible|disabled, |failed to load|unable to load", l, re.I)
+        line.strip()
+        for line in text.splitlines()
+        if re.search(r"couldn't load|incompatible|disabled, |failed to load|unable to load", line, re.I)
     ]
     if bad or loaded < len(checked):
         report(

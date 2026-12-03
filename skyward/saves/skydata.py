@@ -100,7 +100,8 @@ class BSA:
                 _h, size, offset = struct.unpack("<QII", f.read(16))
                 names.append((fname, size, offset))
         blob = f.read(lfile).split(b"\0") if aflags & 2 else [b""] * len(names)
-        for (folder, size, offset), fn in zip(names, blob):
+        # the names end in a NUL byte, so the split has one more (empty) piece than the files
+        for (folder, size, offset), fn in zip(names, blob, strict=False):
             self.files[(folder + "\\" + fn.decode("cp1252")).lower()] = (size, offset)
         f.close()
 

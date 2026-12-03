@@ -283,7 +283,10 @@ def quest_data(s, lo, all_quests=False):
             globals_ = global_values(s, lo) if any("<Global=" in line for line in current) else None
             cur = [tidy(line, q.aliases, refs, names, globals_) for line in current]
             targets.append(
-                [(line, [refs[a] for a in q.targets.get(i, []) if refs.get(a)]) for i, line in zip(shown_objs, cur)]
+                [
+                    (line, [refs[a] for a in q.targets.get(i, []) if refs.get(a)])
+                    for i, line in zip(shown_objs, cur, strict=True)
+                ]
             )
             if not cur and myrwatch_started and 60 not in done_stages:
                 cur = ["Investigate Myrwatch reached; Enter Myrwatch pending (saved stages)"]

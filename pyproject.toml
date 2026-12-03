@@ -31,10 +31,8 @@ select = ["F", "E", "W", "I", "B", "UP"]
 ignore = [
   "E501",  # long lines: the formatter wraps code; long strings and comments are left alone
   "E701", "E702",  # one-line `if x: return` guards are fine
-  "E741",  # short names such as l for a list in small helpers
   "E731",  # small named lambdas
   "UP031",  # %-formatting is used throughout; not worth the churn
-  "B905",  # zip() over lists known to match
 ]
 
 [tool.ruff.lint.isort]

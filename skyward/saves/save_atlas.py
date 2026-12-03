@@ -267,8 +267,8 @@ def player_position(s, lo, loc, all_markers):
     space, x, y = mv
     rec = lo.record(space)
     if rec and rec[1] == "WRLD":
-        l = loc.space_location(space, x, y, 0)
-        place = loc.hold(l)[1] if l else None
+        where = loc.space_location(space, x, y, 0)
+        place = loc.hold(where)[1] if where else None
         return (
             {"x": round(x), "y": round(y), "place": place, "inside": False}
             if on_skyrim_map(lo, space)
@@ -276,11 +276,11 @@ def player_position(s, lo, loc, all_markers):
         )
     if rec and rec[1] == "CELL":
         name = loc.name(space)
-        l = loc.cell_location(space, x, y, 0)
+        where = loc.cell_location(space, x, y, 0)
         seen = set()
-        while l and l not in seen:  # the location's own map marker, or its parent's
-            seen.add(l)
-            lr = lo.record(l)
+        while where and where not in seen:  # the location's own map marker, or its parent's
+            seen.add(where)
+            lr = lo.record(where)
             if not lr:
                 break
             mk = loc.field_id(lr[0], lr[3], "MNAM")
@@ -293,7 +293,7 @@ def player_position(s, lo, loc, all_markers):
                 if mrec and "DATA" in mrec[2] and world is not None and on_skyrim_map(lo, lo.runtime_id(plugin, world)):
                     mx, my = struct.unpack_from("<ff", mrec[2]["DATA"][0])
                     return {"x": round(mx), "y": round(my), "place": name, "inside": True}
-            l = loc.field_id(lr[0], lr[3], "PNAM")
+            where = loc.field_id(lr[0], lr[3], "PNAM")
         return {"place": name}
     return None
 
@@ -346,8 +346,8 @@ def hold_grid(s, lo, loc=None, world_edid=TAMRIEL_EDID, lo_cell=-64, hi_cell=63)
     for cy in range(hi_cell, lo_cell - 1, -1):
         row = []
         for cx in range(lo_cell, hi_cell + 1):
-            l = loc.grid_location(world, cx * 4096 + 2048, cy * 4096 + 2048)
-            h = loc.hold(l)[0] if l else None
+            where = loc.grid_location(world, cx * 4096 + 2048, cy * 4096 + 2048)
+            h = loc.hold(where)[0] if where else None
             if h and h not in names:
                 names.append(h)
             row.append(names.index(h) if h else -1)

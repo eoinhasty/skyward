@@ -162,12 +162,12 @@ def flatten(c):
 
 
 def area(pts):
-    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) / 2
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1], strict=True)) / 2
 
 
 def inside(pt, poly):
     x, y, hit = pt[0], pt[1], False
-    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1], strict=True):
         if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / ((y1 - y0) or 1e-9) + x0:
             hit = not hit
     return hit
@@ -196,7 +196,7 @@ def build_ttf(name, glyphs, codes, layout, path, family, weight):
     pen = TTGlyphPen(None)
     glyf[".notdef"] = pen.glyph()
     metrics[".notdef"] = (512, 0)
-    for i, (contours, code) in enumerate(zip(glyphs, codes)):
+    for i, (contours, code) in enumerate(zip(glyphs, codes, strict=True)):
         gname = "g%d" % i
         if code:
             cmap[code] = gname
