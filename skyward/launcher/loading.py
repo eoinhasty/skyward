@@ -11,6 +11,7 @@ from .. import paths
 from ..saves import ess, perk_trees, save_atlas, save_plan, skydata
 from ..saves import save_changes as sc
 from ..saves import save_report as sr
+from . import demo
 from .appstate import cache, lock, set_state, state, step
 from .server_data import (
     PROFILE,
@@ -40,6 +41,10 @@ def build_atlas(s, lo, cur, snaps, loc=None):
                 before = os.path.join(ess.SAVES, base["save"])
             before = set(before) if isinstance(before, list) else before
     a = save_atlas.atlas(s, lo, loc=loc, before=before)
+    try:  # the map's places, for the demo's atlas (local, beside the map built from the game)
+        demo.remember_places(a)
+    except Exception:
+        log("atlas: could not keep the places: " + traceback.format_exc())
     if cur is not None:  # remember what this save had found, for the next session's comparison
         try:
             path = sc.snap_path(sr, s.path)

@@ -1,19 +1,59 @@
-"""Demo mode (--demo): an invented character on an invented island, for screenshots and trying the launcher
-without Skyrim. Nothing is read from the game, the saves or the vault: the state below is made up, and the
-pictures the pages would take from the player's game files (map, backdrops, markers, emblem, screenshots) are
-drawn here instead. Fonts and sounds are left out; the pages fall back to system fonts and silence.
+"""Demo mode (--demo): an invented character, for screenshots and trying the launcher. Nothing is read from
+the saves or the vault: the character, quests and progress below are made up.
+
+The look comes from the player's own game, like the real launcher, when it has been built there (build_assets.py:
+fonts, sounds, backdrops, the map; places.json, the map's places, is kept by the real launcher). Without them the
+demo draws its own: an invented island for the atlas, mountains for backdrops and screenshots, a plain emblem;
+fonts and sounds are left out. Either way nothing from the game is in the repository.
 
 The server answers through get() and post() before its normal routes; --demo implies --dry-launch."""
 
 import datetime
 import io
+import json
 import math
+import os
 import random
 import re
 import sys
 from functools import lru_cache
 
 ON = "--demo" in sys.argv
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+PLACES = os.path.join(ASSETS, "game", "map", "places.json")  # the map's places, kept by the real launcher
+
+
+def have(rel):
+    """Whether the player's own copy of this asset (a path under assets/, e.g. 'bg/bg0.jpg') is there."""
+    return os.path.isfile(os.path.join(ASSETS, *rel.split("/")))
+
+
+def remember_places(atlas):
+    """Keep the map's places (no progress) beside the map built from the player's game, for the demo's atlas.
+    Called by the real launcher after it reads the atlas; local only, like the map itself."""
+    if not os.path.isdir(os.path.dirname(PLACES)) or not atlas or not atlas.get("grid"):
+        return
+    keep = ("name", "type", "group", "x", "y", "hold", "map")
+    data = {"markers": [{k: m.get(k) for k in keep} for m in atlas["markers"]], "grid": atlas["grid"],
+            "labels": atlas.get("labels") or {}}  # fmt: skip
+    from .. import paths
+
+    if paths.read_json(PLACES) != data:
+        paths.write_json(PLACES, data)
+
+
+def real_map():
+    """The player's own map and its places, or None (then the invented island is used)."""
+    if not (have("game/map/tamriel.json") and have("game/map/tamriel.jpg") and have("game/map/markers/2.svg")):
+        return None
+    try:
+        with open(PLACES, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    ok = isinstance(data, dict) and data.get("markers") and isinstance(data.get("grid"), dict)
+    return data if ok and any(m.get("group") == "city" for m in data["markers"]) else None
+
 
 # ------------------------------------------------------------------------------------------- world
 CELLS_X, CELLS_Y, CELL_PX = 80, 64, 24  # the island's grid (each cell 4096 game units) and map pixels per cell
@@ -49,7 +89,7 @@ GROUPS = {  # group: (marker type, weight, name patterns)
     "giant": (29, 2, ["{R} Giant Camp"]),
     "dragon": (12, 2, ["{R} Crag"]),
 }
-CLEARABLE = {"cave", "ruin", "mine", "fort"}
+CLEARABLE = {"cave", "ruin", "mine", "fort", "dwemer"}
 
 
 def _noise(rng, size, octaves=((6, 0.5), (12, 0.28), (24, 0.14), (48, 0.08))):
@@ -220,31 +260,45 @@ def _tree(skill, value):
 def _state():
     rng = random.Random(3)
     now = datetime.datetime.now().replace(second=0, microsecond=0)
-    w = world()
+    real = real_map()
+    if real:  # the player's map: its places, with invented progress
+        source, labels, grid = real["markers"], real["labels"], real["grid"]
+    else:
+        w = world()
+        source, labels = w["places"], w["labels"]
+        grid = {"holds": REGIONS, "x0": CELL_LEFT, "y1": CELL_TOP - 1, "rows": w["rows"]}
     playtime = 61 * 3600 + 23 * 60
     level = 23
 
     places = []
-    for p in w["places"]:
+    for p in source:
         found = p["group"] in ("city", "town") or rng.random() < 0.62
         cleared = (rng.random() < 0.45) if found and p["group"] in CLEARABLE else None
-        places.append(dict(p, map=True, found=found, cleared=cleared, new=False))
-    for p in rng.sample([p for p in places if p["found"] and p["group"] != "city"], 6):
+        places.append(dict(p, map=p.get("map", True), found=found, cleared=cleared, new=False))
+    pool = [p for p in places if p["found"] and p["group"] != "city"]
+    for p in rng.sample(pool, min(6, len(pool))):
         p["new"] = True
     found = [p for p in places if p["found"]]
     holds = {}
     for p in found:
-        holds[p["hold"]] = holds.get(p["hold"], 0) + 1
-    home = places[0]
+        if p["hold"] and p["map"]:  # places beyond the map belong to no hold
+            holds[p["hold"]] = holds.get(p["hold"], 0) + 1
+    cities = sorted(p["name"] for p in places if p["group"] == "city")
+    biggest = max(holds or {None: 0}, key=lambda h: holds.get(h, 0))
+    mid = labels.get(biggest) or [0, 0]
+    home = min(  # the city nearest the middle of the hold with the most places (its capital, as a rule)
+        (p for p in places if p["group"] == "city"),
+        key=lambda p: (p["hold"] != biggest, (p["x"] - mid[0]) ** 2 + (p["y"] - mid[1]) ** 2),
+    )
     atlas = {
         "markers": places,
         "holds": dict(sorted(holds.items(), key=lambda kv: -kv[1])),
         "found": len(found),
         "heard": len(places) - len(found),
         "player": {"x": home["x"] + 9000, "y": home["y"] - 6000, "place": None, "inside": False},
-        "labels": w["labels"],
+        "labels": labels,
         "session_known": True,
-        "grid": {"holds": REGIONS, "x0": CELL_LEFT, "y1": CELL_TOP - 1, "rows": w["rows"]},
+        "grid": grid,
     }
 
     groups, perks, new_perks = [], {}, []
@@ -339,7 +393,7 @@ def _state():
         "level": level,
         "race": "Nord",
         "sex": "female",
-        "location": CITIES[0],
+        "location": home["name"],
         "playtime": playtime,
         "xp": 812.0,
         "xp_needed": 1450.0,
@@ -350,7 +404,7 @@ def _state():
         "attributes": {"magicka": 140, "health": 260, "stamina": 230},
     }
 
-    named = [p for p in places if p["group"] != "city"]
+    named = [p for p in places if p["group"] != "city" and p["map"]] or places
     quests = []
     for i, (name, cat, obj, _d) in enumerate(QUESTS):
         p = named[(i * 7) % len(named)]
@@ -384,7 +438,7 @@ def _state():
             "started": _iso(end - datetime.timedelta(seconds=played)),
             "ended": _iso(end),
             "save": "Save%d" % (35 + n),
-            "location": rng.choice(CITIES) if n != sessions else CITIES[0],
+            "location": rng.choice(cities) if n != sessions else home["name"],
             "saves": rng.randint(4, 12),
             "level": lv,
             "first": n == 1,
@@ -488,14 +542,14 @@ def _state():
                 },
                 {
                     "name": quests[4]["name"],
-                    "where": named[28]["hold"],
+                    "where": named[28 % len(named)]["hold"],
                     "note": "Opens the lodge's armoury.",
                     "choice": False,
                     "tier": "Tier 1",
                 },
                 {
                     "name": quests[2]["name"],
-                    "where": named[14]["name"],
+                    "where": named[14 % len(named)]["name"],
                     "note": "Short, and on the way.",
                     "choice": True,
                     "tier": "Tier 2",
@@ -603,6 +657,22 @@ def landscape(seed, width, height, dark=False):
     return buf.getvalue()
 
 
+@lru_cache(maxsize=64)
+def picture(seed, width, height):
+    """A save or session screenshot: one of the player's own backdrops, cropped, or drawn mountains. JPEG bytes."""
+    import glob
+
+    files = sorted(glob.glob(os.path.join(ASSETS, "bg", "*.jpg")))
+    if not files:
+        return landscape(seed, width, height)
+    from PIL import Image, ImageOps
+
+    im = ImageOps.fit(Image.open(random.Random(seed).choice(files)).convert("RGB"), (width, height))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    return buf.getvalue()
+
+
 @lru_cache(maxsize=1)
 def emblem_png():
     """A plain emblem (a ring around a four-pointed star) in place of the game's."""
@@ -658,22 +728,28 @@ def marker_svg(name):
 # ------------------------------------------------------------------------------------------- routes
 def get(path):
     """(status, bytes, content type) for a GET the demo answers itself, or None to let the server answer."""
-    import json
-    from urllib.parse import parse_qs, urlparse
+    from urllib.parse import parse_qs, unquote, urlparse
 
     url = urlparse(path)
-    p = url.path
+    p = unquote(url.path)
     if p.startswith("/api/state"):
         return 200, json.dumps(state()).encode(), "application/json"
     if p == "/api/thumb.png":
-        return 200, landscape("home", 640, 360), "image/jpeg"
+        return 200, picture("home", 640, 360), "image/jpeg"
     if p == "/api/shot":
         q = parse_qs(url.query)
         name = q.get("n", [""])[0]
         if not re.fullmatch(r"demo_\d+_\d+\.jpg", name):
             return 404, b"{}", "application/json"
         width = max(120, min(1920, int(q.get("w", ["360"])[0] or 360)))
-        return 200, landscape(name, width, width * 9 // 16), "image/jpeg"
+        return 200, picture(name, width, width * 9 // 16), "image/jpeg"
+    if not p.startswith("/assets/"):
+        return None
+    rel = p[len("/assets/") :]
+    if rel.startswith("game/map/") and real_map():  # the player's map, markers and all
+        return None
+    if not rel.startswith("game/map/") and have(rel):  # the player's fonts, sounds, backdrops, emblem
+        return None
     if p == "/assets/game/map/tamriel.json":
         return 200, json.dumps(MAP_META).encode(), "application/json"
     if p == "/assets/game/map/tamriel.jpg":
@@ -688,7 +764,7 @@ def get(path):
         return 200, emblem_png(), "image/png"
     if p == "/assets/fog.png":
         return 200, fog_png(), "image/png"
-    if p.startswith("/assets/game/"):  # fonts and sounds: none in the demo
+    if p.startswith("/assets/game/"):  # fonts and sounds when the game's are not built: none
         return 404, b"", "text/plain"
     return None
 
