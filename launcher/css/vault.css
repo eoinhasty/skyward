@@ -9,3 +9,4 @@
 .vault tr:hover .mini, .vault .mini:focus-visible { opacity: 1; }
 .vault tr.risky td:first-child { color: var(--warn); }
 .gone { color: var(--warn); font-size: .8em; letter-spacing: .04em; }
+#overlay-text .gone { font-size: inherit; letter-spacing: normal; }
