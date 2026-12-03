@@ -272,7 +272,7 @@ def skill_rows(s, data):
     if rows and av_base:
         rows = [
             (av_base.get(av, rank), xp, goal, legendary)
-            for av, (rank, xp, goal, legendary) in zip(save_build_details.AV_SKILLS, rows)
+            for av, (rank, xp, goal, legendary) in zip(save_build_details.AV_SKILLS, rows, strict=True)
         ]
     return end, rows
 
@@ -305,7 +305,7 @@ def build(s, lo):
     yield ""
     if rows:
         yield "Skills:"
-        for name, (rank, xp, goal, legendary) in zip(SKILLS, rows):
+        for name, (rank, xp, goal, legendary) in zip(SKILLS, rows, strict=True):
             yield "  %-14s %3d   %5.1f%% to next rank%s" % (
                 name,
                 rank,

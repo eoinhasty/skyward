@@ -103,4 +103,4 @@ def write_json(path, obj, indent=1):
 def enabled_mods(profile):
     """Enabled mods of a profile, highest priority first (modlist.txt order)."""
     with open(os.path.join(profile_dir(profile), "modlist.txt"), encoding="utf-8") as f:
-        return [l[1:].strip() for l in f if l.startswith("+")]
+        return [line[1:].strip() for line in f if line.startswith("+")]

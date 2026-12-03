@@ -10,6 +10,7 @@ The server answers through get() and post() before its normal routes; --demo imp
 
 import datetime
 import io
+import itertools
 import json
 import math
 import os
@@ -583,10 +584,10 @@ def map_jpg():
     h = h.filter(ImageFilter.GaussianBlur(1.5))
 
     def ramp(v, stops):
-        for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        for (a, ca), (b, cb) in itertools.pairwise(stops):
             if v <= b:
                 k = (v - a) / max(1, b - a)
-                return tuple(round(x + (y - x) * k) for x, y in zip(ca, cb))
+                return tuple(round(x + (y - x) * k) for x, y in zip(ca, cb, strict=True))
         return stops[-1][1]
 
     stops = [(0, (14, 20, 27)), (sea - 30, (24, 34, 42)), (sea, (44, 56, 63)), (sea + 1, (96, 92, 78)),
@@ -622,7 +623,7 @@ def landscape(seed, width, height, dark=False):
     d = ImageDraw.Draw(img)
     for y in range(height):
         k = min(1.0, y / (height * 0.75))
-        d.line([(0, y), (width, y)], fill=tuple(round(a + (b - a) * k**1.6) for a, b in zip(top, horizon)))
+        d.line([(0, y), (width, y)], fill=tuple(round(a + (b - a) * k**1.6) for a, b in zip(top, horizon, strict=True)))
     glow = Image.new("L", (width, height))
     gx, gy, gr = rng.uniform(0.2, 0.8) * width, height * rng.uniform(0.35, 0.55), width * 0.25
     ImageDraw.Draw(glow).ellipse([gx - gr, gy - gr / 2, gx + gr, gy + gr / 2], fill=90)
@@ -632,7 +633,7 @@ def landscape(seed, width, height, dark=False):
     layers = 4
     for i in range(layers):
         k = i / (layers - 1)
-        colour = tuple(round(a + (b - a) * k) for a, b in zip(far, near))
+        colour = tuple(round(a + (b - a) * k) for a, b in zip(far, near, strict=True))
         base = height * (0.5 + 0.13 * i)
         amp = height * (0.22 - 0.03 * i)
         pts = [rng.random() for _ in range(9 + i * 3)]

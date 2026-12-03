@@ -29,9 +29,9 @@ def gql(q):
 
 
 order = [
-    l[1:]
-    for l in open(os.path.join(MO2, "profiles", "Default", "modlist.txt"), encoding="utf-8").read().splitlines()
-    if l[:1] in "+-" and not l.endswith("_separator")
+    line[1:]
+    for line in open(os.path.join(MO2, "profiles", "Default", "modlist.txt"), encoding="utf-8").read().splitlines()
+    if line[:1] in "+-" and not line.endswith("_separator")
 ]
 mods = []
 for name in order:

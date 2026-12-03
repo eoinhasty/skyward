@@ -246,7 +246,7 @@ def where_to_go(s, lo, sr):
     loc = Locator(s, lo)
     by_hold = collections.defaultdict(list)  # hold -> [(quest, objective, places)]
     nowhere = []
-    for (_cat, label, _src, _cur), objs in zip(q["active"], q["targets"]):
+    for (_cat, label, _src, _cur), objs in zip(q["active"], q["targets"], strict=True):
         for line, fids in objs:
             places = collections.defaultdict(list)
             for fid in fids:

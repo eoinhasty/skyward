@@ -15,9 +15,9 @@ BASE = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonb
 def problems(profile):
     mods = enabled_mods(profile)
     with open(os.path.join(profile_dir(profile), "plugins.txt"), encoding="utf-8") as f:
-        active = [l[1:].strip() for l in f if l.startswith("*")]
+        active = [line[1:].strip() for line in f if line.startswith("*")]
     with open(os.path.join(GAME, "Skyrim.ccc")) as f:
-        ccc = [l.strip() for l in f if l.strip()]
+        ccc = [line.strip() for line in f if line.strip()]
 
     def find(p):
         for m in mods:

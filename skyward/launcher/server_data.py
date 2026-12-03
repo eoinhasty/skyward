@@ -307,7 +307,7 @@ def build_chronicle(snaps):
         if n:
             base = sess[n - 1][-1]
             lines = list(sc.diff_lines(base, last))
-            cut = [i for i, l in enumerate(lines) if l.startswith("ITEMS GONE")]
+            cut = [i for i, line in enumerate(lines) if line.startswith("ITEMS GONE")]
             entry.update(parse_diff(lines[: cut[0]] if cut else lines))
             entry["played"] = last["playtime"] - base["playtime"]
             entry["level_from"] = base["level"]
@@ -321,7 +321,7 @@ def build_journal(s, lo, cur, snaps, loc=None):
     q = sr.quest_data(s, lo)
     loc = loc if loc is not None else save_plan.Locator(s, lo)
     quests = []
-    for (cat, label, src, _cur), objs in zip(q["active"], q["targets"]):
+    for (cat, label, src, _cur), objs in zip(q["active"], q["targets"], strict=True):
         objectives = []
         for line, fids in objs:
             where = {}
@@ -403,7 +403,9 @@ def priorities(limit=6):
     if _priority["mtime"] == mtime:
         return _priority["data"]
     lines = open(PRIORITY_FILE, encoding="utf-8").read().splitlines()
-    updated = next((re.sub(r"\(.*", "", l).strip().rstrip(".") for l in lines if l.startswith("Updated")), None)
+    updated = next(
+        (re.sub(r"\(.*", "", line).strip().rstrip(".") for line in lines if line.startswith("Updated")), None
+    )
     tier, items = None, []
     for line in lines:
         if line.startswith("## "):

@@ -91,7 +91,7 @@ def profile_plugins():
     base = {"skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm"}
     # Creations listed in Skyrim.ccc load automatically when present
     ccc = os.path.join(os.path.dirname(skydata.GAME_DATA), "Skyrim.ccc")
-    auto = {l.strip().lower() for l in open(ccc, encoding="utf-8")} if os.path.exists(ccc) else set()
+    auto = {line.strip().lower() for line in open(ccc, encoding="utf-8")} if os.path.exists(ccc) else set()
     return cur, lambda p: p.lower() in cur or p.lower() in base or bool(p.lower() in auto and skydata.find(p))
 
 

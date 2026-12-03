@@ -248,7 +248,7 @@ class Save:
             "gd3_count",
             "changeform_count",
         )
-        self.flt = dict(zip(names, (r.u32() for _ in names)))
+        self.flt = dict(zip(names, (r.u32() for _ in names), strict=True))
         self.flt_end = r.o + 15 * 4
         # offsets in the location table count from the start of the uncompressed file;
         # find the base by checking which one makes global data table 1 start with type 0.
@@ -410,7 +410,9 @@ class Save:
                 vals = [var() for _ in range(r.u32())]
                 mem = members(names.get(iid, ""))
                 vars_[iid] = (
-                    dict(zip(mem, vals)) if len(mem) == len(vals) else {"#%d" % i: v for i, v in enumerate(vals)}
+                    dict(zip(mem, vals, strict=True))
+                    if len(mem) == len(vals)
+                    else {"#%d" % i: v for i, v in enumerate(vals)}
                 )
         except (ValueError, IndexError, struct.error):
             pass  # keep what was decoded
