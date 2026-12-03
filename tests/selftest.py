@@ -144,14 +144,17 @@ def main():
     server = subprocess.Popen(
         [
             sys.executable,
-            "-I",
-            os.path.join(ROOT, "launcher", "server.py"),
+            "-E",
+            "-s",
+            "-m",
+            "skyward.launcher",
             "--port=%d" % PORT,
             "--no-window",
             "--dry-launch",
         ],
         stdout=log,
         stderr=subprocess.STDOUT,
+        cwd=ROOT,  # -m finds the package from here
     )
     failed = 0
     try:

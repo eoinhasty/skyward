@@ -3,15 +3,10 @@
 import os
 import sys
 
-import api
-import appstate
-import game
-import loading
 import pytest
-import restore
-import server_data
-import settings
 from conftest import ess_bytes, write_save
+
+from skyward.launcher import api, appstate, game, loading, restore, server_data, settings
 
 
 # ------------------------------------------------------------------ settings

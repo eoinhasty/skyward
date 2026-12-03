@@ -16,9 +16,8 @@ if "--dry-launch" not in sys.argv:
 @pytest.fixture
 def save_dirs(tmp_path, monkeypatch):
     """A temporary save folder and vault, wired into save_backup and paths."""
-    import paths
-
-    import save_backup
+    from skyward import paths
+    from skyward.saves import save_backup
 
     saves, vault = tmp_path / "saves", tmp_path / "vault"
     saves.mkdir()

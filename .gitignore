@@ -1,16 +1,16 @@
 # Everything taken from the player's own copy of Skyrim stays on their PC: fonts, sounds,
-# music, the map and the loading-screen backdrops (launcher/build_assets.py makes them),
+# music, the map and the loading-screen backdrops (skyward/launcher/build_assets.py makes them),
 # plus Bethesda's emblem. Never commit game files.
-launcher/assets/game/
-launcher/assets/bg/
-launcher/assets/emblem.png
-launcher/assets/fog.png
+skyward/launcher/assets/game/
+skyward/launcher/assets/bg/
+skyward/launcher/assets/emblem.png
+skyward/launcher/assets/fog.png
 
 # Per-PC folders (copy paths.example.json), settings and caches
 paths.json
-launcher/settings.json
-launcher/settings.dry.json
-launcher/updates.json
+skyward/launcher/settings.json
+skyward/launcher/settings.dry.json
+skyward/launcher/updates.json
 saves_report/
 
 # Stray backups
@@ -19,6 +19,8 @@ saves_report/
 # Python
 __pycache__/
 *.pyc
+*.egg-info/
+build/
 .pytest_cache/
 .ruff_cache/
 .venv/

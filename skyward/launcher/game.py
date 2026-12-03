@@ -1,0 +1,161 @@
+"""Starting Skyrim and watching the play session.
+
+After a launch the server stays (windowless) until the game closes: it backs up each new save within a minute,
+and when the game is gone it checks for a crash log written during the session, reloads everything, and reopens
+the window on a recap (Settings: "Watch while playing", "Summary after playing")."""
+
+import datetime
+import os
+import subprocess
+import sys
+import threading
+import time
+import traceback
+
+from .. import paths
+from ..saves import crash_report
+from . import desktop, loading
+from .appstate import PORT, backup_saves, lock, set_state, state
+from .server_data import PROFILE, build_backups, log
+from .settings import load_settings
+
+watch = {"on": False, "since": 0.0, "seen": False, "backups": 0}
+DRY_GAME_SECONDS = 15  # --dry-launch: pretend the game runs this long
+STALE_CHECKS = 30 * 60  # seconds: older checks are run again before a launch
+for _a in sys.argv:  # --stale=N (tests): treat checks older than N seconds as stale
+    if _a.startswith("--stale="):
+        STALE_CHECKS = int(_a.split("=", 1)[1])
+
+
+def mo2_profile():
+    try:
+        for line in open(os.path.join(paths.MO2, "ModOrganizer.ini"), encoding="utf-8"):
+            if line.startswith("selected_profile="):
+                return line.split("=", 1)[1].strip().replace("@ByteArray(", "").rstrip(")")
+    except OSError:
+        pass
+    return None
+
+
+def launch(force):
+    if paths.is_running("SkyrimSE.exe") and "--dry-launch" not in sys.argv:
+        return {"ok": False, "error": "Skyrim is already running."}
+    with lock:
+        counts = state["preflight"]["counts"]
+        checked = state["checks_at"]
+    if counts is None:
+        return {"ok": False, "error": "The checks haven't finished yet."}
+    if checked and (datetime.datetime.now() - datetime.datetime.fromisoformat(checked)).total_seconds() > STALE_CHECKS:
+        return {"ok": False, "stale": True, "error": "The checks are more than half an hour old."}
+    if counts["FAIL"]:
+        return {"ok": False, "error": "A check failed - see Preparations."}
+    if counts["WARN"] and not force and load_settings()["warn_gate"]:
+        return {"ok": False, "confirm": True, "error": "There are warnings. Launch anyway?"}
+    if paths.is_running("ModOrganizer.exe") and mo2_profile() != PROFILE:
+        return {
+            "ok": False,
+            "error": "MO2 is open on the '%s' profile - switch it to %s first." % (mo2_profile(), PROFILE),
+        }
+    if "--dry-launch" in sys.argv:  # testing: everything but starting the game
+        log("dry launch (would start Skyrim now)")
+        start_watch()
+        return {"ok": True, "dry": True, "watch": watch["on"]}
+    subprocess.Popen(
+        [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", PROFILE, "moshortcut://:SKSE"],
+        cwd=paths.MO2,
+        creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+    )
+    log("launched Skyrim")
+    start_watch()
+    return {"ok": True, "watch": watch["on"]}
+
+
+def game_running():
+    if "--dry-launch" in sys.argv:
+        return watch["on"] and time.time() - watch["since"] < DRY_GAME_SECONDS
+    return paths.is_running("SkyrimSE.exe")
+
+
+def start_watch():
+    if not load_settings()["watch"] or watch["on"]:
+        return
+    watch.update(on=True, since=time.time(), seen=False, backups=0)
+    set_state(watching=True)
+    threading.Thread(target=watch_loop, daemon=True).start()
+
+
+def watch_loop():
+    try:
+        while True:
+            time.sleep(5)
+            if game_running():  # (keeper() backs the saves up meanwhile)
+                watch["seen"] = True
+                set_state(game_running=True)
+            elif watch["seen"] or time.time() - watch["since"] > 300:
+                break
+        log("game closed" if watch["seen"] else "game never started")
+        if not watch["seen"]:
+            return
+        copied, _ = backup_saves()
+        watch["backups"] += len(copied)
+        recap = {
+            "id": int(time.time()),
+            "since": datetime.datetime.fromtimestamp(watch["since"]).isoformat(timespec="minutes"),
+            "ended": datetime.datetime.now().isoformat(timespec="minutes"),
+            "backups": watch["backups"],
+            "crash": None,
+        }
+        crash = crash_report.newest(since=None if "--fake-crash" in sys.argv else watch["since"])  # test switch
+        if crash:
+            try:
+                recap["crash"] = crash_report.analyze(crash)
+                log("crash during the session: " + recap["crash"]["summary"])
+            except Exception:
+                recap["crash"] = {
+                    "file": os.path.basename(crash),
+                    "summary": "Crash log found, but it could not be read.",
+                    "suspects": [],
+                }
+        set_state(game_running=False, recap=None)
+        loading.start_loading()
+        loading.wait_for_loading()
+        with lock:
+            ch = state.get("chronicle") or []
+        newest = ch[0] if ch else None
+        if newest and newest.get("ended_utc"):
+            ended = datetime.datetime.fromisoformat(newest["ended_utc"]).replace(tzinfo=datetime.UTC).timestamp()
+            recap["session"] = newest if ended >= watch["since"] - 60 else None
+            if "--fake-crash" in sys.argv:  # test switch: show the newest session as if just played
+                recap["session"] = newest
+        set_state(recap=recap)
+    finally:
+        watch["on"] = False
+        set_state(watching=False)
+        window_gone = time.time() - desktop.last_ping[0] > 8
+        if window_gone:
+            if watch["seen"] and load_settings()["recap"] and "--no-window" not in sys.argv:
+                desktop.last_ping[0] = time.time() + 20
+                desktop.edge_proc[0] = desktop.open_window("http://127.0.0.1:%d/#recap" % PORT)
+            elif "--no-window" not in sys.argv:
+                log("nothing to show - exiting")
+                os._exit(0)
+
+
+def keeper():
+    """Every minute while Skyrim runs: copy new saves to the vault."""
+    last = 0.0
+    while True:
+        time.sleep(15)
+        if time.time() - last < 60:
+            continue
+        try:
+            if game_running():
+                last = time.time()
+                copied, _ = backup_saves()
+                if copied:
+                    log("backed up %d save(s) while playing" % len(copied))
+                    if watch["on"]:
+                        watch["backups"] += len(copied)
+                    set_state(backups=build_backups())
+        except Exception:
+            log("backup while playing failed: " + traceback.format_exc())
