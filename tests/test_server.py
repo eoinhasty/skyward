@@ -3,6 +3,7 @@
 import os
 import sys
 
+import api
 import appstate
 import game
 import loading
@@ -179,3 +180,11 @@ def test_a_real_run_backs_up_new_saves(save_dirs, real_run):
 
     assert copied
     assert (vault / server_data.PROFILE / "Save1.ess").exists()
+
+
+def test_the_test_hooks_reach_only_a_test_run(monkeypatch):
+    assert not api.test_hooks_blocked("/js/testing.js")
+    monkeypatch.setattr(sys, "argv", [a for a in sys.argv if a != "--dry-launch"])
+    assert api.test_hooks_blocked("/js/testing.js")
+    assert api.test_hooks_blocked("/js/testing.js?v=2")
+    assert not api.test_hooks_blocked("/js/boot.js")
