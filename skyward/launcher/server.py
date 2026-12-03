@@ -1,6 +1,6 @@
 r"""Skyrim launcher: a local web app in a frameless Edge window (desktop shortcut "Play Skyrim").
 
-Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--demo] [--port=N] [--prewarm]
+Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--demo] [--port=N] [--prewarm] [--version]
   --dry-launch: never start the game, use settings.dry.json, skip the file-cache prewarm unless --prewarm
   --demo: an invented character and world instead of your saves and game files (demo.py); implies --dry-launch
 Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the save tools:
@@ -31,6 +31,11 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 if sys.stdout is None or sys.stderr is None:  # pythonw: no console (before anything else can print)
     sys.stdout = sys.stderr = open(os.devnull, "w")
+if "--version" in sys.argv:
+    from .. import __version__
+
+    print("skyward " + __version__)
+    sys.exit(0)
 if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.py picks its file
     sys.argv.append("--dry-launch")
 
