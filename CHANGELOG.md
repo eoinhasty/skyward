@@ -3,11 +3,6 @@
 Notable changes to Skyward. Versions follow [Semantic Versioning](https://semver.org); the number lives in
 `skyward/__init__.py`.
 
-## Unreleased
-
-### Changed
-- Stricter lint rules: clearer short names, and every `zip()` says whether its inputs must match.
-
 ## 0.1.0 (2026-12-03)
 
 The first version.
