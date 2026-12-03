@@ -74,4 +74,4 @@ only takes merges.
 
 ## Credits
 
-The Cinzel and EB Garamond fonts are used under the SIL Open Font License.
+The Cinzel font is used under the SIL Open Font License (`skyward/launcher/assets/fonts/OFL.txt`).

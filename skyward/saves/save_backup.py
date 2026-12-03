@@ -6,7 +6,7 @@ Save names carry a timestamp, so autosaves and quicksaves the game later overwri
 Files changed in the last 15 s are skipped (the game may still be writing them).
 Pruning: everything from the last KEEP_DAYS days stays; older days keep only their last save.
 Restore: copy the .ess and its .skse from the backup folder back into MO2\profiles\<profile>\saves (game closed),
-then load it from the in-game menu. preflight.py and play.py run the backup automatically."""
+then load it from the in-game menu. The launcher and preflight.py run the backup automatically."""
 
 import datetime
 import os
