@@ -10,6 +10,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - Settings → Launching → **Mod Organizer profile**: choose which MO2 profile you play. The game starts
   with its mods, and the launcher reads, checks and backs up its saves (each profile has its own folder in
   the vault). Profiles come from MO2 itself; Default stays the default.
+- **Start at the main menu**, under Continue: starts the game without loading a save. Start On Save is told
+  to load nothing for that one launch and put back as soon as the game has read it.
 
 ### Changed
 - The launcher's JavaScript and CSS are now checked with ESLint and laid out with Prettier, on every commit

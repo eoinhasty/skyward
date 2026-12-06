@@ -141,6 +141,24 @@
   font-size: 18px;
   min-height: 22px;
 }
+.play-menu {
+  margin-top: 6px;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.play-menu:hover:not(:disabled) {
+  color: var(--ink);
+}
+.play-menu:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .road-row {
   display: flex;
   justify-content: space-between;

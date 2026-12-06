@@ -143,7 +143,7 @@ class Handler(SimpleHTTPRequestHandler):
                 set_state(game_running=game.game_running())
             return self.send_json({"ok": True})
         if p == "/api/launch":
-            return self.send_json(game.launch(bool(body.get("force"))))
+            return self.send_json(game.launch(bool(body.get("force")), bool(body.get("menu"))))
         if p == "/api/reload":
             return self.send_json({"ok": loading.start_loading()})
         if p == "/api/backup":

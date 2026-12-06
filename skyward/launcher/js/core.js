@@ -410,11 +410,12 @@ function confirmQuit() {
 
 /* ------------------------------------------------------------------ play */
 $("#play").addEventListener("click", () => play(false));
+$("#play-menu").addEventListener("click", () => play(false, true));
 $("#play").addEventListener("mouseenter", () => {
   if (!$("#play").disabled) focusSound();
 });
-async function play(force) {
-  const r = await api("/api/launch", { force });
+async function play(force, menu = false) {
+  const r = await api("/api/launch", { force, menu });
   if (r.ok) {
     sfx("start", 0.7);
     fadeTheme(0, 3500);
@@ -446,7 +447,7 @@ async function play(force) {
       if (S && S.checks_at && S.checks_at !== before) {
         clearInterval(wait);
         hideOverlay();
-        play(force);
+        play(force, menu);
       }
     }, 800);
   } else if (r.confirm) {
@@ -456,7 +457,7 @@ async function play(force) {
         "Launch anyway",
         () => {
           hideOverlay();
-          play(true);
+          play(true, menu);
         },
         true,
       ],

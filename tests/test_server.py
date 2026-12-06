@@ -265,3 +265,21 @@ def test_warnings_from_the_save_tools_reach_the_log(log_file):
     finally:
         logger.removeHandler(handler)
     assert "skipped x.bsa" in log_file.read_text()
+
+
+# ------------------------------------------------------------------ launch
+def test_a_test_run_never_changes_start_on_save(monkeypatch):
+    from skyward.launch import start_on_save
+
+    def no(*a):
+        raise AssertionError("touched the INI")
+
+    monkeypatch.setattr(start_on_save, "stop_at_menu", no)
+    monkeypatch.setattr(start_on_save, "restore", no)
+    monkeypatch.setattr(game, "start_watch", lambda: None)
+    monkeypatch.setattr(game, "log", lambda *a: None)
+    monkeypatch.setattr(game.paths, "is_running", lambda name: False)
+    monkeypatch.setitem(appstate.state, "preflight", {"counts": {"FAIL": 0, "WARN": 0, "INFO": 0}})
+    monkeypatch.setitem(appstate.state, "checks_at", None)
+
+    assert game.launch(False, menu=True)["dry"] is True
