@@ -71,7 +71,13 @@ git config core.hooksPath .githooks
 | Unit tests | `pytest` | on every commit, and in CI |
 | Tests against a real install | `pytest -m local` | by hand |
 | Launcher self-test | `python tests/selftest.py` | before each merge into `main` (about 10 s) |
+| What the launcher shows for your newest save | `python tests/state_snapshot.py`, then `--check` after a change | by hand, around a change that shouldn't alter it |
 | README screenshots | `python tests/screenshots.py` | by hand, after a page changes |
+
+The save reader is tested on made-up saves in `tests/data/saves`, written by `tests/esswriter.py`. Each one sits
+beside a JSON file of what the reader must take from it (`python -m skyward.saves.ess_dump SAVE.ess` prints the
+same for any save). `tests/data/state/demo.json` holds the demo's full `/api/state`. After a deliberate change,
+rewrite these with `pytest --update-snapshots` and look over the diff.
 
 The self-test starts a second launcher on port 47399 with `--no-window --dry-launch`, opens it in
 headless Edge, and visits every page and flow. A dry launch never starts the game, never writes to
