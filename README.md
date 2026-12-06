@@ -5,7 +5,9 @@ A launcher and save companion for modded Skyrim Special Edition, built around Mo
 Skyward opens before the game. It reads your newest save, checks your setup for problems that break
 saves, backs your saves up while you play, and starts the game through Mod Organizer.
 
-- **Home** shows your character, your last session and what's next, with a Continue button.
+- **Home** shows your character, your last session and what's next, with a Continue button. With
+  [Start On Save](https://www.nexusmods.com/skyrimspecialedition/mods/50054) installed, Continue goes straight
+  into your newest save, and Main menu starts the game at its menu instead.
 - **Preparations** checks for missing masters, plugins that changed since your save, SKSE plugins that
   failed to load, recent crashes, save bloat and mod updates on Nexus.
 - **Progress** shows your skills on the real perk trees, plus collections and deeds.
@@ -13,6 +15,8 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 - **Atlas** maps every place you've found and cleared.
 - **Chronicle** is a diary of each play session, with its screenshots.
 - **Vault** keeps your save backups on another drive and restores any of them.
+- **Settings** chooses the Mod Organizer profile you play, among sound, look and launch options. Each
+  profile has its own saves, checks and folder in the vault.
 
 | Home | Progress |
 | --- | --- |
@@ -71,7 +75,7 @@ git config core.hooksPath .githooks
 
 The self-test starts a second launcher on port 47399 with `--no-window --dry-launch`, opens it in
 headless Edge, and visits every page and flow. A dry launch never starts the game, never writes to
-the save folder and keeps its own settings file.
+the save folder or the vault, and keeps its own settings file.
 
 ### Layout
 
@@ -80,7 +84,7 @@ the save folder and keeps its own settings file.
 | `skyward/` | The Python package. Run any of its scripts from this folder with `python -m`, e.g. `python -m skyward.saves.save_report` |
 | `skyward/paths.py` | Every folder Skyward uses, read from `paths.json` |
 | `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
-| `skyward/launch/` | Pre-launch checks, the Nexus update check and the file-cache warm-up |
+| `skyward/launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and the Main menu start (`start_on_save.py`) |
 | `skyward/launcher/` | The app: a local HTTP server with a JSON API (`server.py` starts it; `api.py` routes, `loading.py`, `game.py`, `restore.py` and the rest one concern each) and the page (`index.html`, `js/`, `css/`) |
 | `skyward/launcher/demo.py` | The `--demo` mode: an invented character in place of your saves, with stand-in art when the game's isn't built |
 | `tests/` | Unit tests, the browser self-test and the screenshot script |
