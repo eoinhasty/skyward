@@ -157,7 +157,7 @@ drawStars(); addEventListener("resize", drawStars);
 /* ------------------------------------------------------------------ navigation */
 const PAGES = ["continue", "preparations", "progress", "journal", "atlas", "chronicle", "vault", "settings", "quit"];
 const BOOKS = new Set(["journal", "chronicle"]);
-let page = "continue", focus = 0, progressTab = "skills";
+let page = "continue", navFocus = 0, progressTab = "skills";
 function go(p, quiet) {
   if (p === "quit") return confirmQuit();
   if (p !== page && !quiet) {
@@ -172,12 +172,12 @@ function go(p, quiet) {
   $$(".page").forEach((s) => s.classList.toggle("active", s.id === "page-" + p));
   document.body.classList.toggle("deep", p !== "continue");
   document.body.classList.toggle("sky", p === "progress" && progressTab === "skills");
-  focus = PAGES.indexOf(p); markFocus();
+  navFocus = PAGES.indexOf(p); markFocus();
 }
-function markFocus() { $$("#nav button").forEach((b, i) => b.classList.toggle("focus", i === focus)); }
+function markFocus() { $$("#nav button").forEach((b, i) => b.classList.toggle("focus", i === navFocus)); }
 $$("#nav button").forEach((b, i) => {
   b.addEventListener("click", () => go(b.dataset.page));
-  b.addEventListener("mouseenter", () => { if (focus !== i) { focus = i; markFocus(); focusSound(); } });
+  b.addEventListener("mouseenter", () => { if (navFocus !== i) { navFocus = i; markFocus(); focusSound(); } });
 });
 $$("#progress-tabs button").forEach((b) => b.addEventListener("click", () => {
   progressTab = b.dataset.tab;
@@ -202,11 +202,11 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (page === "settings" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { stepSetting(setFocus, e.key === "ArrowRight" ? 1 : -1); e.preventDefault(); return; }
-  if (e.key === "ArrowDown") { focus = (focus + 1) % PAGES.length; markFocus(); focusSound(); e.preventDefault(); }
-  else if (e.key === "ArrowUp") { focus = (focus + PAGES.length - 1) % PAGES.length; markFocus(); focusSound(); e.preventDefault(); }
+  if (e.key === "ArrowDown") { navFocus = (navFocus + 1) % PAGES.length; markFocus(); focusSound(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { navFocus = (navFocus + PAGES.length - 1) % PAGES.length; markFocus(); focusSound(); e.preventDefault(); }
   else if (e.key === "Enter") {
-    if (PAGES[focus] === page && page === "continue") $("#play").click();
-    else go(PAGES[focus]);
+    if (PAGES[navFocus] === page && page === "continue") $("#play").click();
+    else go(PAGES[navFocus]);
   } else if (e.key === "Escape") { if (page === "continue") confirmQuit(); else { sfx("cancel"); go("continue", true); } }
 });
 

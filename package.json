@@ -1,0 +1,17 @@
+{
+  "name": "skyward",
+  "private": true,
+  "license": "MIT",
+  "description": "Dev tools for the launcher's front end: ESLint and Prettier",
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "espree": "^11.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  }
+}
