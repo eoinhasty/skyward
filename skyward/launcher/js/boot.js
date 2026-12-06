@@ -2,7 +2,10 @@
 /* ------------------------------------------------------------------ loop */
 async function poll() {
   const r = await api("/api/state");
-  if (r.ok === false) { $("#status-text").textContent = r.failed ? "The launcher service stopped." : r.error; return; }
+  if (r.ok === false) {
+    $("#status-text").textContent = r.failed ? "The launcher service stopped." : r.error;
+    return;
+  }
   S = r;
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
@@ -15,10 +18,13 @@ async function poll() {
   renderModlist(S.modlist);
   const warming = !!(S.prewarm && S.prewarm.state === "running");
   $("#status").classList.toggle("busy", S.busy || warming);
-  $("#status-text").textContent = S.errors.length ? `${S.errors.length} part(s) failed to load - ${S.errors[0].step}`
-    : S.busy ? S.stage.charAt(0).toUpperCase() + S.stage.slice(1) + "..."
-    : S.watching ? "Watching your game · saves backed up as you play"
-    : `Ready · ${S.game_running ? "Skyrim is running" : warming ? "you can play, files still warming" : "all loaded"}`;
+  $("#status-text").textContent = S.errors.length
+    ? `${S.errors.length} part(s) failed to load - ${S.errors[0].step}`
+    : S.busy
+      ? S.stage.charAt(0).toUpperCase() + S.stage.slice(1) + "..."
+      : S.watching
+        ? "Watching your game · saves backed up as you play"
+        : `Ready · ${S.game_running ? "Skyrim is running" : warming ? "you can play, files still warming" : "all loaded"}`;
   renderAtlas(S.atlas);
   renderWarm(S.prewarm);
   if (S.recap && String(S.recap.id) !== localStorage.getItem("recapSeen")) showRecap(S.recap);
@@ -28,23 +34,36 @@ const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-d
 function renderWarm(w) {
   const box = $("#warm");
   box.hidden = !w || w.state === "idle" || (w.state === "done" && Date.now() / 1000 - w.finished > 60);
-  $("#status").title = w && w.state === "done" ? `Game files warmed at ${clock(w.finished)} · ${(w.total / 1e9).toFixed(1)} GB in ${Math.round(w.seconds)} s` : "";
+  $("#status").title =
+    w && w.state === "done"
+      ? `Game files warmed at ${clock(w.finished)} · ${(w.total / 1e9).toFixed(1)} GB in ${Math.round(w.seconds)} s`
+      : "";
   if (box.hidden) return;
-  const gb = n => (n / 1e9).toFixed(1);
-  const pct = w.total ? Math.min(100, Math.round(100 * w.done / w.total)) : 0;
+  const gb = (n) => (n / 1e9).toFixed(1);
+  const pct = w.total ? Math.min(100, Math.round((100 * w.done) / w.total)) : 0;
   $("#warm-fill").style.width = (w.state === "done" ? 100 : pct) + "%";
   box.classList.toggle("done", w.state !== "running");
-  $("#warm-text").textContent = w.state === "running" ? `Warming game files · ${pct}% (${gb(w.done)} of ${gb(w.total)} GB)`
-    : w.state === "done" ? `Game files warmed at ${clock(w.finished)} · ${gb(w.total)} GB in ${Math.round(w.seconds)} s`
-    : "Warming game files failed (the game still starts normally)";
+  $("#warm-text").textContent =
+    w.state === "running"
+      ? `Warming game files · ${pct}% (${gb(w.done)} of ${gb(w.total)} GB)`
+      : w.state === "done"
+        ? `Game files warmed at ${clock(w.finished)} · ${gb(w.total)} GB in ${Math.round(w.seconds)} s`
+        : "Warming game files failed (the game still starts normally)";
 }
-(async function loop() { await poll(); setTimeout(loop, S && (S.busy || (S.prewarm && S.prewarm.state === "running")) ? 700 : 4000); })();
+(async function loop() {
+  await poll();
+  setTimeout(loop, S && (S.busy || (S.prewarm && S.prewarm.state === "running")) ? 700 : 4000);
+})();
 setInterval(() => api("/api/ping", {}).catch(() => {}), 2000);
-nextBackground(); setInterval(() => { if (CFG.backdrop === "changing") nextBackground(); }, 40000);
+nextBackground();
+setInterval(() => {
+  if (CFG.backdrop === "changing") nextBackground();
+}, 40000);
 markFocus();
 if (location.hash.length > 1) {
   const [p, tab] = location.hash.slice(1).split("/");
-  if (tab && /^s\d+$/.test(tab)) chronSel = +tab.slice(1);  // #chronicle/s2: open that entry (newest = s0)
+  if (tab && /^s\d+$/.test(tab))
+    chronSel = +tab.slice(1); // #chronicle/s2: open that entry (newest = s0)
   else if (tab) $(`#progress-tabs button[data-tab="${tab}"]`)?.click();
   go(p, true);
 }

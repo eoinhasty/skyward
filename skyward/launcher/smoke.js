@@ -43,20 +43,29 @@ void main() {
 }`;
   function shader(type, src) {
     const s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.warn(gl.getShaderInfoLog(s));
+      return null;
+    }
     return s;
   }
-  const vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
+  const vs = shader(gl.VERTEX_SHADER, VS),
+    fs = shader(gl.FRAGMENT_SHADER, FS);
   if (!vs || !fs) return;
   const prog = gl.createProgram();
-  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, "p");
-  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uRes = gl.getUniformLocation(prog, "res"), uT = gl.getUniformLocation(prog, "t");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uRes = gl.getUniformLocation(prog, "res"),
+    uT = gl.getUniformLocation(prog, "t");
 
   const SCALE = 0.5;
   function resize() {
@@ -64,9 +73,10 @@ void main() {
     canvas.height = Math.max(1, Math.round(innerHeight * SCALE));
     gl.viewport(0, 0, canvas.width, canvas.height);
   }
-  resize(); addEventListener("resize", resize);
+  resize();
+  addEventListener("resize", resize);
 
-  const t0 = performance.now() - 40000;  // start mid-drift, not from a uniform field
+  const t0 = performance.now() - 40000; // start mid-drift, not from a uniform field
   let last = 0;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -74,7 +84,8 @@ void main() {
     last = now;
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uT, (now - t0) / 1000);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   requestAnimationFrame(frame);
