@@ -1,6 +1,6 @@
 """Check installed MO2 mods against Nexus (public GraphQL API, no key).
-Usage: python -m skyward.launch.update_check
-For each mod in the Default profile with a Nexus modid: installed version + file id vs
+Usage: python -m skyward.launch.update_check [profile=Default]
+For each mod in the profile with a Nexus modid: installed version + file id vs
 the mod's current version and the installed file's current category (MAIN/OPTIONAL vs
 OLD_VERSION/ARCHIVED) plus newer files in the same category with a similar name."""
 
@@ -9,9 +9,12 @@ import datetime
 import json
 import os
 import re
+import sys
 import urllib.request
 
 from ..paths import MO2
+
+PROFILE = sys.argv[1] if len(sys.argv) > 1 else "Default"  # the launcher passes the chosen one
 
 API = "https://api.nexusmods.com/v2/graphql"
 
@@ -30,7 +33,7 @@ def gql(q):
 
 order = [
     line[1:]
-    for line in open(os.path.join(MO2, "profiles", "Default", "modlist.txt"), encoding="utf-8").read().splitlines()
+    for line in open(os.path.join(MO2, "profiles", PROFILE, "modlist.txt"), encoding="utf-8").read().splitlines()
     if line[:1] in "+-" and not line.endswith("_separator")
 ]
 mods = []

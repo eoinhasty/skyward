@@ -13,7 +13,7 @@ from ..saves import crash_report, save_backup, save_plan
 from ..saves import save_report as sr
 from . import appstate, game
 from .appstate import lock, state
-from .server_data import PRIORITY_FILE, PROFILE, log
+from .server_data import PRIORITY_FILE, log
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -96,7 +96,7 @@ def open_thing(what):
             return {"ok": False, "error": "Mod Organizer is already open."}
         if "--dry-launch" not in sys.argv:
             subprocess.Popen(
-                [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", PROFILE],
+                [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", paths.PROFILE],
                 cwd=paths.MO2,
                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
             )
@@ -119,8 +119,8 @@ def open_thing(what):
             return {"ok": True}
         return {"ok": False, "error": "not found"}
     target = {
-        "backups": save_backup.dest_dir(PROFILE),
-        "saves": paths.saves_dir(PROFILE),
+        "backups": save_backup.dest_dir(),
+        "saves": paths.saves_dir(),
         "diary": os.path.join(sr.OUT_DIR, save_plan.DIARY),
     }.get(what)
     if target and os.path.exists(target):

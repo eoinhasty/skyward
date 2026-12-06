@@ -5,7 +5,7 @@ import os
 import sys
 
 from .. import paths
-from ..saves import save_backup
+from ..saves import save_atlas, save_backup, save_quests, skydata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS_FILE = os.path.join(
@@ -26,9 +26,15 @@ DEFAULTS = {
     "keep_days": 14,  # checks and the vault
     "watch": True,
     "recap": True,  # while you play
+    "profile": "Default",  # the MO2 profile: its mods, saves and vault
 }
 CHOICES = {"backdrop": ["changing", "fixed"], "keep_days": [7, 14, 30, 60, 90]}
 RANGES = {"music_volume": (0, 100), "sfx_volume": (0, 100), "brightness": (40, 120)}
+
+
+def choices():
+    """The fixed choices, plus the MO2 profiles there are now."""
+    return dict(CHOICES, profile=paths.profiles() or [DEFAULTS["profile"]])
 
 
 def clean_settings(d):
@@ -37,7 +43,10 @@ def clean_settings(d):
         if k not in DEFAULTS:
             continue
         default = DEFAULTS[k]
-        if isinstance(default, bool):
+        if k == "profile":
+            if v in paths.profiles():
+                out[k] = v
+        elif isinstance(default, bool):
             if isinstance(v, bool):
                 out[k] = v
         elif k in CHOICES:
@@ -64,3 +73,9 @@ def save_settings(changes, reset=False):
 
 def apply_settings(cfg):
     save_backup.KEEP_DAYS = cfg["keep_days"]
+    if cfg["profile"] != paths.PROFILE:  # another profile: other mods, so forget what was read from the last one
+        paths.PROFILE = cfg["profile"]
+        skydata.forget()
+        save_quests._QCACHE.clear()
+        save_atlas._PARENT.clear()
+        save_atlas._TAMRIEL.clear()

@@ -14,7 +14,7 @@ Sections (default: all of them, in this order):
   farm      Goldenhills Plantation: upgrades, prices and planted crops
   vendors   gold each merchant holds now (traded-with first) and full amounts for the rest
   health    save size, script (Papyrus) load, unattached script instances, heaviest mods
-  plugins   plugin list stored in the save, flagging any missing from the Default profile now
+  plugins   plugin list stored in the save, flagging any missing from the profile now
   scripts   busiest scripts; with --script NAME, that script's stored variables
   changes   (only when asked for, not part of 'all') what changed since the last save of your previous
             play session: playtime, level, skills, perks, gold, quests, collection, stats, items.
@@ -82,13 +82,13 @@ def pick_save(arg):
         c = sorted(
             (
                 f
-                for f in os.listdir(ess.SAVES)
+                for f in os.listdir(paths.saves_dir())
                 if f.endswith(".ess") and re.match(r"%s%s_" % (prefix, m.group(2) or r"\d+"), f)
             ),
-            key=lambda f: os.path.getmtime(os.path.join(ess.SAVES, f)),
+            key=lambda f: os.path.getmtime(os.path.join(paths.saves_dir(), f)),
         )
         if c:
-            return os.path.join(ess.SAVES, c[-1])  # newest match (e.g. 'auto' = most recent autosave)
+            return os.path.join(paths.saves_dir(), c[-1])  # newest match (e.g. 'auto' = most recent autosave)
     sys.exit("save not found: %s" % arg)
 
 

@@ -87,16 +87,15 @@ def newest(since=None):
     return logs[-1]
 
 
-_OWNERS = None
+_OWNERS = {}  # per profile
 
 
 def owners():
     """{lower-case file name: MO2 mod name} for SKSE plugin DLLs and plugins of the enabled mods."""
-    global _OWNERS
-    if _OWNERS is None:
-        _OWNERS = {}
+    if paths.PROFILE not in _OWNERS:
+        found = _OWNERS[paths.PROFILE] = {}
         try:
-            mods = paths.enabled_mods("Default")
+            mods = paths.enabled_mods()
         except Exception:
             mods = []
         for mod in reversed(list(mods)):  # later (higher priority) mods win
@@ -109,8 +108,8 @@ def owners():
                 os.path.join("skse", "plugins", "*.dll"),
             ):
                 for f in glob.glob(os.path.join(root, pattern)):
-                    _OWNERS[os.path.basename(f).lower()] = mod
-    return _OWNERS
+                    found[os.path.basename(f).lower()] = mod
+    return _OWNERS[paths.PROFILE]
 
 
 def section(text, name):

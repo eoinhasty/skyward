@@ -16,7 +16,7 @@ from .. import paths
 from ..saves import crash_report
 from . import desktop, loading
 from .appstate import PORT, backup_saves, lock, set_state, state
-from .server_data import PROFILE, build_backups, log
+from .server_data import build_backups, log
 from .settings import load_settings
 
 watch = {"on": False, "since": 0.0, "seen": False, "backups": 0}
@@ -51,17 +51,17 @@ def launch(force):
         return {"ok": False, "error": "A check failed - see Preparations."}
     if counts["WARN"] and not force and load_settings()["warn_gate"]:
         return {"ok": False, "confirm": True, "error": "There are warnings. Launch anyway?"}
-    if paths.is_running("ModOrganizer.exe") and mo2_profile() != PROFILE:
+    if paths.is_running("ModOrganizer.exe") and mo2_profile() != paths.PROFILE:
         return {
             "ok": False,
-            "error": "MO2 is open on the '%s' profile - switch it to %s first." % (mo2_profile(), PROFILE),
+            "error": "MO2 is open on the '%s' profile - switch it to %s first." % (mo2_profile(), paths.PROFILE),
         }
     if "--dry-launch" in sys.argv:  # testing: everything but starting the game
         log("dry launch (would start Skyrim now)")
         start_watch()
         return {"ok": True, "dry": True, "watch": watch["on"]}
     subprocess.Popen(
-        [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", PROFILE, "moshortcut://:SKSE"],
+        [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", paths.PROFILE, "moshortcut://:SKSE"],
         cwd=paths.MO2,
         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
     )

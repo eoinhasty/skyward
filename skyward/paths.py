@@ -41,12 +41,24 @@ SEVENZIP = _cfg.get("sevenzip") or r"C:\Program Files\7-Zip\7z.exe"
 DOCS = os.path.join(HOME, "Documents", "My Games", "Skyrim Special Edition")
 
 
-def profile_dir(profile):
-    return os.path.join(PROFILES, profile)
+PROFILE = "Default"  # the MO2 profile in play: its mods, saves and vault; the launcher's settings choose it
 
 
-def saves_dir(profile):
-    return os.path.join(PROFILES, profile, "saves")
+def profiles():
+    """The MO2 profiles there are (folders with a modlist.txt), sorted by name."""
+    try:
+        names = os.listdir(PROFILES)
+    except OSError:
+        return []
+    return sorted((n for n in names if os.path.isfile(os.path.join(PROFILES, n, "modlist.txt"))), key=str.lower)
+
+
+def profile_dir(profile=None):
+    return os.path.join(PROFILES, profile or PROFILE)
+
+
+def saves_dir(profile=None):
+    return os.path.join(profile_dir(profile), "saves")
 
 
 # ---------------------------------------------------------------------------------- processes
@@ -100,7 +112,7 @@ def write_json(path, obj, indent=1):
     os.replace(tmp, path)
 
 
-def enabled_mods(profile):
+def enabled_mods(profile=None):
     """Enabled mods of a profile, highest priority first (modlist.txt order)."""
     with open(os.path.join(profile_dir(profile), "modlist.txt"), encoding="utf-8") as f:
         return [line[1:].strip() for line in f if line.startswith("+")]

@@ -1,5 +1,5 @@
 r"""Missing-master check for every ACTIVE plugin of an MO2 profile.
-Usage: python -m skyward.launch.masters_check <Default|Test> [...]      (no profile = Default and Test)
+Usage: python -m skyward.launch.masters_check [profile ...]      (no profile = every profile)
 Also importable: problems(profile) -> list of text lines (empty = all good)."""
 
 import os
@@ -7,6 +7,7 @@ import re
 import struct
 import sys
 
+from .. import paths
 from ..paths import GAME, GAME_DATA, MODS, enabled_mods, profile_dir
 
 BASE = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm"]
@@ -46,7 +47,7 @@ def problems(profile):
 
 
 if __name__ == "__main__":
-    for prof in sys.argv[1:] or ["Default", "Test"]:
+    for prof in sys.argv[1:] or paths.profiles():
         lines, n = problems(prof)
         for line in lines:
             print("  " + line)

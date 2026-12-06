@@ -16,7 +16,7 @@ SKIP = {"skyrim.esm", "update.esm"}
 OBJ_SEEN = {1, 2, 3, 4, 5}  # displayed / completed / failed objective states
 
 
-def plugin_mods(profile="Default"):
+def plugin_mods(profile=None):
     """{plugin file name lower: MO2 mod name} for the enabled mods of a profile."""
     out = {}
     for mod in paths.enabled_mods(profile):

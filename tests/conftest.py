@@ -22,8 +22,8 @@ def save_dirs(tmp_path, monkeypatch):
     saves, vault = tmp_path / "saves", tmp_path / "vault"
     saves.mkdir()
     monkeypatch.setattr(save_backup, "ROOT", str(vault))
-    monkeypatch.setattr(save_backup, "saves_dir", lambda profile: str(saves))
-    monkeypatch.setattr(paths, "saves_dir", lambda profile: str(saves))
+    monkeypatch.setattr(save_backup, "saves_dir", lambda profile=None: str(saves))
+    monkeypatch.setattr(paths, "saves_dir", lambda profile=None: str(saves))
     return saves, vault
 
 

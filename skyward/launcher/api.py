@@ -2,15 +2,17 @@
 
 import json
 import sys
+import threading
 import time
 import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from .. import paths
 from . import appstate, demo, desktop, game, loading, restore
 from .appstate import PORT, cache, set_state
 from .server_data import build_backups, log, priorities, shot_image
-from .settings import CHOICES, DEFAULTS, RANGES, load_settings, save_settings
+from .settings import DEFAULTS, RANGES, choices, load_settings, save_settings
 
 HERE = desktop.HERE
 last_game_check = [0.0]
@@ -89,7 +91,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(data, kind, "no-cache", code)
         if self.path.startswith("/api/settings"):
             return self.send_json(
-                {"settings": load_settings(), "defaults": DEFAULTS, "choices": CHOICES, "ranges": RANGES}
+                {"settings": load_settings(), "defaults": DEFAULTS, "choices": choices(), "ranges": RANGES}
             )
         if self.path.startswith("/api/state"):
             snap = appstate.snapshot()
@@ -154,7 +156,14 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(desktop.open_thing(body.get("what")))
         if p == "/api/settings":
             reset = bool(body.pop("reset", False))
-            return self.send_json({"ok": True, "settings": save_settings(body, reset)})
+            before = paths.PROFILE
+            cfg = save_settings(body, reset)
+            if cfg["profile"] != before:  # another profile's saves: read them again once any load in progress ends
+                log("profile: %s -> %s" % (before, cfg["profile"]))
+                threading.Thread(
+                    target=lambda: (loading.wait_for_loading(), loading.start_loading()), daemon=True
+                ).start()
+            return self.send_json({"ok": True, "settings": cfg})
         if p == "/api/hide":
             if not game.watch["on"]:
                 desktop.quit_soon()

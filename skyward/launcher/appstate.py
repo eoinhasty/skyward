@@ -5,7 +5,7 @@ import threading
 import traceback
 
 from ..saves import save_backup
-from .server_data import PROFILE, log
+from .server_data import log
 
 PORT = 47321
 for _a in sys.argv:  # --port=N: a second instance (tests) beside a launcher that is already open
@@ -55,7 +55,7 @@ def backup_saves():
     """Copy new saves to the vault -> (copied, pruned). A test run (--dry-launch) never writes to the vault."""
     if "--dry-launch" in sys.argv:
         return [], []
-    return save_backup.backup(PROFILE)
+    return save_backup.backup()
 
 
 def snapshot():

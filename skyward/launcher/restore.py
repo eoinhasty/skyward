@@ -8,7 +8,7 @@ import time
 from .. import paths
 from ..saves import save_backup
 from . import appstate, game, loading
-from .server_data import PROFILE, log
+from .server_data import log
 
 
 def restore_save(name):
@@ -16,7 +16,7 @@ def restore_save(name):
     'Continue' and Home pick. The current saves are backed up first; nothing in the save folder is replaced."""
     if game.game_running():
         return {"ok": False, "error": "Close Skyrim first."}
-    vault = save_backup.dest_dir(PROFILE)
+    vault = save_backup.dest_dir()
     if (
         not name
         or os.path.basename(name) != name
@@ -26,7 +26,7 @@ def restore_save(name):
         return {"ok": False, "error": "That save is not in the vault."}
     if "--dry-launch" in sys.argv:  # tests never change the real save folder
         return {"ok": True, "dry": True}
-    src, dst = os.path.join(vault, name), os.path.join(paths.saves_dir(PROFILE), name)
+    src, dst = os.path.join(vault, name), os.path.join(paths.saves_dir(), name)
     # Check before backup(), which would copy the save-folder version over the vault's.
     if os.path.exists(dst) and os.path.getsize(dst) != os.path.getsize(src):
         return {

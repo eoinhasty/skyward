@@ -15,7 +15,6 @@ from ..saves import save_report as sr
 from . import demo
 from .appstate import cache, lock, set_state, state, step
 from .server_data import (
-    PROFILE,
     build_backups,
     build_character,
     build_chronicle,
@@ -38,8 +37,8 @@ def build_atlas(s, lo, cur, snaps, loc=None):
         base, _sess = session_base(cur, snaps)
         if base is not cur and base.get("save") != cur.get("save"):
             before = base.get("places")
-            if before is None and os.path.exists(os.path.join(ess.SAVES, base["save"])):
-                before = os.path.join(ess.SAVES, base["save"])
+            if before is None and os.path.exists(os.path.join(paths.saves_dir(), base["save"])):
+                before = os.path.join(paths.saves_dir(), base["save"])
             before = set(before) if isinstance(before, list) else before
     a = save_atlas.atlas(s, lo, loc=loc, before=before)
     try:  # the map's places, for the demo's atlas (local, beside the map built from the game)
@@ -61,6 +60,8 @@ def build_atlas(s, lo, cur, snaps, loc=None):
 def load_all():
     from ..launch import preflight
 
+    cfg = load_settings()
+    apply_settings(cfg)  # first: the profile decides which saves are read
     set_state(busy=True, errors=[], game_running=paths.is_running("SkyrimSE.exe"))
     with lock:
         state["preflight"] = {"running": False, "results": [], "counts": None}
@@ -72,9 +73,6 @@ def load_all():
     with lock:
         state["preflight"]["running"] = True
     preflight.results = state["preflight"]["results"]  # stream rows as the checks append them
-
-    cfg = load_settings()
-    apply_settings(cfg)
 
     def run_checks():
         counts = preflight.run(
@@ -152,6 +150,8 @@ def check_updates_later():
     """Mod updates on Nexus: the cached answer at once, a fresh one in the background at most once a day
     (it takes ~20 s, which the checks no longer wait for)."""
     cached = paths.read_json(UPDATES_FILE, {}) or {}
+    if cached.get("profile", "Default") != paths.PROFILE:  # the answer was for another profile's mods
+        cached = {}
     if cached.get("row"):
         put_update_row(cached["row"], cached.get("at"))
     if (cached.get("row") and time.time() - cached.get("at", 0) < UPDATE_EVERY) or updating[0]:
@@ -166,7 +166,7 @@ def check_updates_later():
 
             row = list(preflight.update_row())
             if row[0] != "INFO" or not row[2].startswith("could not"):
-                paths.write_json(UPDATES_FILE, {"at": time.time(), "row": row})
+                paths.write_json(UPDATES_FILE, {"at": time.time(), "row": row, "profile": paths.PROFILE})
             put_update_row(row, time.time())
         except Exception:
             log("update check: " + traceback.format_exc())
@@ -179,7 +179,7 @@ def check_updates_later():
 
 def build_modlist():
     """Size of the modlist and its newest mod (by when its folder was made), for Home."""
-    names = paths.enabled_mods(PROFILE)
+    names = paths.enabled_mods()
     newest, when = None, 0
     for n in names:
         try:

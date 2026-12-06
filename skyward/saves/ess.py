@@ -10,8 +10,6 @@ import zlib
 
 from ..paths import saves_dir
 
-SAVES = saves_dir("Default")
-
 
 def lz4_block(src, out_size, prefix=None, limit=None):
     """Pure-Python LZ4 block decompressor (prefix = earlier output for linked frame blocks).
@@ -151,7 +149,8 @@ class R:
         return v
 
 
-def latest(saves=SAVES):
+def latest(saves=None):
+    saves = saves or saves_dir()
     files = [os.path.join(saves, f) for f in os.listdir(saves) if f.lower().endswith(".ess")]
     return max(files, key=os.path.getmtime)
 

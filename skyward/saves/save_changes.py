@@ -132,8 +132,8 @@ def snapshot_for(sr, save_path, s=None, lo=None, share=None):
 def all_snapshots(sr, char, lo):
     """Snapshot every save of this character still in the folder, then return all stored snapshots."""
     todo = [
-        os.path.join(ess.SAVES, f)
-        for f in os.listdir(ess.SAVES)
+        os.path.join(paths.saves_dir(), f)
+        for f in os.listdir(paths.saves_dir())
         if f.endswith(".ess") and char_id(f) == char and load_snapshot(snap_path(sr, f)) is None
     ]
     for i, path in enumerate(sorted(todo), 1):
