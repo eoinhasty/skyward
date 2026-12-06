@@ -17,13 +17,13 @@ CHUNK = 4 << 20
 PROGRESS = {"state": "idle", "done": 0, "total": 0, "seconds": 0.0}  # the launcher shows this
 
 
-def files(profile="Default"):
+def files(profile=None):
     """The game's own archives/plugins plus every enabled mod's, for this MO2 profile."""
     out = []
     for name in os.listdir(paths.GAME_DATA):
         if name.lower().endswith(EXTS) and not any(k in name.lower() for k in SKIP):
             out.append(os.path.join(paths.GAME_DATA, name))
-    with open(os.path.join(paths.PROFILES, profile, "modlist.txt"), encoding="utf-8", errors="replace") as f:
+    with open(os.path.join(paths.profile_dir(profile), "modlist.txt"), encoding="utf-8", errors="replace") as f:
         mods = [ln[1:].strip() for ln in f if ln.startswith("+")]
     for mod in mods:
         d = os.path.join(paths.MODS, mod)
@@ -35,7 +35,7 @@ def files(profile="Default"):
     return out
 
 
-def warm(profile="Default", log=print):
+def warm(profile=None, log=print):
     """Read every file once. Returns (files, bytes, seconds)."""
     k32 = ctypes.windll.kernel32
     k32.GetCurrentThread.restype = ctypes.c_void_p
@@ -71,4 +71,4 @@ def warm(profile="Default", log=print):
 
 
 if __name__ == "__main__":
-    warm(sys.argv[1] if len(sys.argv) > 1 else "Default")
+    warm(sys.argv[1] if len(sys.argv) > 1 else None)

@@ -1,7 +1,7 @@
 r"""Preflight: one look at everything worth knowing before you start playing. Read-only apart from the save backup (and --fix).
 
-Run:  python -m skyward.launch.preflight [--fix] [--updates]
-Checks (Default profile, newest save):
+Run:  python -m skyward.launch.preflight [--fix] [--updates] [--profile Default]
+Checks (the profile's newest save):
   running     is the game / MO2 already running
   masters     every active plugin's masters are active (masters_check)
   plugins     plugin slots used (full plugins max 254), and the newest save vs the profile now: plugins the save
@@ -36,7 +36,6 @@ from . import masters_check
 
 logger = logging.getLogger(__name__)
 
-PROFILE = "Default"
 HISTORY = os.path.join(sr.OUT_DIR, "health_history.json")
 SKSE_DIR = os.path.join(paths.DOCS, "SKSE")
 results = []  # (status, check, message, [details])
@@ -57,7 +56,7 @@ def check_running():
 
 
 def check_masters():
-    lines, n_active = masters_check.problems(PROFILE)
+    lines, n_active = masters_check.problems(paths.PROFILE)
     if lines:
         report(
             "FAIL",
@@ -257,7 +256,7 @@ def check_overwrite():
 
 
 def check_cosaves(fix):
-    todo = clean_cosaves.orphans(paths.saves_dir(PROFILE))
+    todo = clean_cosaves.orphans(paths.saves_dir())
     if not todo:
         report("OK", "co-saves", "no orphaned .skse co-saves")
     elif fix:
@@ -274,7 +273,7 @@ def check_cosaves(fix):
 
 
 def check_disk():
-    for label, path in (("saves", paths.saves_dir(PROFILE)), ("game", paths.GAME)):
+    for label, path in (("saves", paths.saves_dir()), ("game", paths.GAME)):
         free = shutil.disk_usage(path).free / 1e9
         report(
             "WARN" if free < 10 else "OK",
@@ -292,7 +291,7 @@ def update_row():
     has the mod's own name. update_check's 'similar name' matches are mostly variants (other sizes, patches).
     -> one check row (status, "updates", message, details); the launcher runs it in the background."""
     r = subprocess.run(
-        [sys.executable, "-E", "-s", "-m", "skyward.launch.update_check"],
+        [sys.executable, "-E", "-s", "-m", "skyward.launch.update_check", paths.PROFILE],
         cwd=paths.ROOT,  # -m finds the package from here
         capture_output=True,
         text=True,
@@ -325,15 +324,15 @@ def update_row():
 
 
 def check_backup(copy=True):
-    copied, pruned = save_backup.backup(PROFILE) if copy else ([], [])
-    n, size, newest = save_backup.summary(PROFILE)
+    copied, pruned = save_backup.backup() if copy else ([], [])
+    n, size, newest = save_backup.summary()
     report(
         "OK" if n else "WARN",
         "backup",
         "%s copied to %s (%d kept, %.0f MB%s)"
         % (
             plural(len(copied), "new save", "new saves"),
-            save_backup.dest_dir(PROFILE),
+            save_backup.dest_dir(),
             n,
             size / 1048576,
             ", %d old pruned" % len(pruned) if pruned else "",
@@ -398,6 +397,8 @@ def run(fix=False, updates=False, *, save_context=None, dry=False):
 
 def main():
     args = sys.argv[1:]
+    if "--profile" in args:
+        paths.PROFILE = args[args.index("--profile") + 1]
     counts = run(fix="--fix" in args, updates="--updates" in args)
     sys.exit(1 if counts["FAIL"] else 0)
 

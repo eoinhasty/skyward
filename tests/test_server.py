@@ -11,6 +11,7 @@ import urllib.request
 import pytest
 from conftest import ess_bytes, write_save
 
+from skyward import paths
 from skyward.launcher import api, appstate, game, loading, restore, server_data, settings
 
 
@@ -30,6 +31,41 @@ def test_clean_settings_clamps_ranges_and_rejects_bools():
     assert settings.clean_settings({key: hi + 1000}) == {key: hi}
     assert settings.clean_settings({key: lo - 1000}) == {key: lo}
     assert settings.clean_settings({key: True}) == {}
+
+
+@pytest.fixture
+def profiles(tmp_path, monkeypatch):
+    """Two MO2 profiles in a temporary folder; the profile in play is put back afterwards."""
+    for name in ("Default", "Survival"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "modlist.txt").write_text("")
+    (tmp_path / "Not a profile").mkdir()
+    monkeypatch.setattr(paths, "PROFILES", str(tmp_path))
+    monkeypatch.setattr(paths, "PROFILE", "Default")
+    return tmp_path
+
+
+def test_profiles_are_the_folders_with_a_modlist(profiles):
+    assert paths.profiles() == ["Default", "Survival"]
+    assert settings.choices()["profile"] == ["Default", "Survival"]
+
+
+def test_clean_settings_only_accepts_a_profile_that_exists(profiles):
+    assert settings.clean_settings({"profile": "Survival"}) == {"profile": "Survival"}
+    assert settings.clean_settings({"profile": "Gone"}) == {}
+    assert settings.clean_settings({"profile": "Not a profile"}) == {}
+
+
+def test_choosing_a_profile_moves_saves_and_vault_and_forgets_the_old_mods(profiles, monkeypatch):
+    from skyward.saves import save_backup, skydata
+
+    monkeypatch.setattr(save_backup, "ROOT", str(profiles / "vault"))
+    monkeypatch.setattr(skydata, "_DIRS", ["old mods"])
+    settings.apply_settings(dict(settings.DEFAULTS, profile="Survival"))
+
+    assert paths.saves_dir() == os.path.join(str(profiles), "Survival", "saves")
+    assert save_backup.dest_dir() == os.path.join(str(profiles), "vault", "Survival")
+    assert skydata._DIRS is None
 
 
 def test_settings_file_in_tests_is_never_the_real_one():
@@ -66,7 +102,7 @@ def vault(save_dirs, monkeypatch):
     monkeypatch.setattr(game, "game_running", lambda: False)
     monkeypatch.setattr(loading, "start_loading", lambda: True)
     monkeypatch.setattr(restore, "log", lambda *a: None)
-    folder = vault / server_data.PROFILE
+    folder = vault / paths.PROFILE
     folder.mkdir(parents=True)
     return saves, folder
 
@@ -169,7 +205,7 @@ def test_a_test_run_never_writes_to_the_vault(save_dirs):
     write_save(saves, "Save1.ess")
 
     assert appstate.backup_saves() == ([], [])
-    assert not (vault / server_data.PROFILE / "Save1.ess").exists()
+    assert not (vault / paths.PROFILE / "Save1.ess").exists()
 
 
 def test_a_real_run_backs_up_new_saves(save_dirs, real_run):
@@ -179,7 +215,7 @@ def test_a_real_run_backs_up_new_saves(save_dirs, real_run):
     copied, _ = appstate.backup_saves()
 
     assert copied
-    assert (vault / server_data.PROFILE / "Save1.ess").exists()
+    assert (vault / paths.PROFILE / "Save1.ess").exists()
 
 
 def test_the_test_hooks_reach_only_a_test_run(monkeypatch):

@@ -23,6 +23,12 @@ const SETTINGS_UI = [
     "Launching",
     [
       [
+        "profile",
+        "Mod Organizer profile",
+        "choice",
+        "The profile you play: the game starts with its mods, and the launcher reads and backs up its saves.",
+      ],
+      [
         "warn_gate",
         "Ask on warnings",
         "toggle",
@@ -72,6 +78,7 @@ let setFocus = SETTING_KEYS[0];
 
 function fmtSetting(k, v) {
   if (k === "keep_days") return `${v} days`;
+  if (k === "profile") return v; // a name, shown as MO2 has it
   if (typeof v === "boolean") return v ? "On" : "Off";
   if (typeof v === "string") return v.charAt(0).toUpperCase() + v.slice(1);
   return String(v);
@@ -80,7 +87,10 @@ function rangeOf(k) {
   return (CFG_META && CFG_META.ranges[k]) || (k === "brightness" ? [40, 120] : [0, 100]);
 }
 function choicesOf(k) {
-  return (CFG_META && CFG_META.choices[k]) || { backdrop: ["changing", "fixed"], keep_days: [7, 14, 30, 60, 90] }[k];
+  return (
+    (CFG_META && CFG_META.choices[k]) ||
+    { backdrop: ["changing", "fixed"], keep_days: [7, 14, 30, 60, 90], profile: [CFG.profile] }[k]
+  );
 }
 
 function applySettings(first) {

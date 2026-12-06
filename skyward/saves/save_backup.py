@@ -14,6 +14,7 @@ import shutil
 import sys
 import time
 
+from .. import paths
 from ..paths import BACKUPS, saves_dir
 
 ROOT = BACKUPS
@@ -21,12 +22,12 @@ KEEP_DAYS = 14
 SETTLE = 15  # seconds
 
 
-def dest_dir(profile):
+def dest_dir(profile=None):
     """The profile's folder in the vault (made by the first backup)."""
-    return os.path.join(ROOT, profile)
+    return os.path.join(ROOT, profile or paths.PROFILE)
 
 
-def backup(profile="Default"):
+def backup(profile=None):
     """Copy new saves. -> (copied save names, pruned save names)."""
     src, dst = saves_dir(profile), dest_dir(profile)
     os.makedirs(dst, exist_ok=True)
@@ -67,7 +68,7 @@ def prune(dst):
     return gone
 
 
-def summary(profile="Default"):
+def summary(profile=None):
     dst = dest_dir(profile)
     files = [os.path.join(dst, n) for n in os.listdir(dst)] if os.path.isdir(dst) else []
     saves = [f for f in files if f.lower().endswith(".ess")]
@@ -78,7 +79,7 @@ def summary(profile="Default"):
 
 def main():
     args = sys.argv[1:]
-    profile = args[args.index("--profile") + 1] if "--profile" in args else "Default"
+    profile = args[args.index("--profile") + 1] if "--profile" in args else paths.PROFILE
     copied, pruned = backup(profile)
     n, size, newest = summary(profile)
     print("%s: %d new save(s) backed up, %d old one(s) pruned" % (dest_dir(profile), len(copied), len(pruned)))

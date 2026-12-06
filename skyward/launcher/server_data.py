@@ -14,9 +14,6 @@ from ..saves import ess, save_backup, save_plan
 from ..saves import save_changes as sc
 from ..saves import save_report as sr
 
-PROFILE = "Default"
-
-
 LOG = os.path.join(sr.OUT_DIR, "launcher.log")
 
 
@@ -372,7 +369,7 @@ def missing_plugins(path, loads):
 
 
 def build_backups():
-    d = save_backup.dest_dir(PROFILE)
+    d = save_backup.dest_dir()
     try:
         _, loads = sr.profile_plugins()
     except OSError:  # no profile to compare with: mark nothing
@@ -391,7 +388,7 @@ def build_backups():
                 }
             )
     rows.sort(key=lambda r: r["time"], reverse=True)
-    n, size, _ = save_backup.summary(PROFILE)
+    n, size, _ = save_backup.summary()
     return {"folder": d, "count": n, "size": size, "saves": rows, "keep_days": save_backup.KEEP_DAYS}
 
 

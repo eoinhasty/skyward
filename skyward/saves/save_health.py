@@ -3,6 +3,7 @@
 import collections
 import os
 
+from .. import paths
 from . import skydata
 
 
@@ -85,7 +86,7 @@ def health(s, lo):
 def profile_plugins():
     """(active plugins of the profile, lower case; checker(name) -> True if the game would load it now)."""
     cur = set()
-    for line in open(os.path.join(skydata.PROFILE, "plugins.txt"), encoding="utf-8").read().splitlines():
+    for line in open(os.path.join(paths.profile_dir(), "plugins.txt"), encoding="utf-8").read().splitlines():
         if line.startswith("*"):
             cur.add(line[1:].lower())
     base = {"skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm"}

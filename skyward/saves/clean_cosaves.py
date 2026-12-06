@@ -8,6 +8,7 @@ import os
 import sys
 import time
 
+from .. import paths
 from ..paths import saves_dir
 
 RECENT = 600  # seconds
@@ -28,7 +29,7 @@ def orphans(folder):
 
 def main():
     args = sys.argv[1:]
-    profile = args[args.index("--profile") + 1] if "--profile" in args else "Default"
+    profile = args[args.index("--profile") + 1] if "--profile" in args else paths.PROFILE
     folder = saves_dir(profile)
     todo = orphans(folder)
     size = sum(os.path.getsize(p) for p in todo)

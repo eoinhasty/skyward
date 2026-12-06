@@ -5,6 +5,7 @@ import os
 import pytest
 from conftest import ess_bytes
 
+from skyward import paths
 from skyward.saves import ess
 
 
@@ -62,7 +63,7 @@ def test_read_plugins_refuses_a_file_that_is_not_a_save(tmp_path):
 
 @pytest.mark.local
 def test_the_newest_real_save_parses():
-    if not os.path.isdir(ess.SAVES):
+    if not os.path.isdir(paths.saves_dir()):
         pytest.skip("no save folder on this PC")
     s = ess.Save(ess.latest())
 
