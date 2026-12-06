@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.2.0 (2026-12-06)
+
 ### Added
 - Settings → Launching → **Mod Organizer profile**: choose which MO2 profile you play. The game starts
   with its mods, and the launcher reads, checks and backs up its saves (each profile has its own folder in

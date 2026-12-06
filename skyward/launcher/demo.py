@@ -525,7 +525,12 @@ def _state():
         "backups": backups,
         "atlas": atlas,
         "recap": None,
-        "modlist": {"mods": 186, "newest": MODS[0], "newest_at": _iso(now - datetime.timedelta(days=1), naive=True)},
+        "modlist": {
+            "autoload": True,  # as if Start On Save were installed: Home offers Main menu
+            "mods": 186,
+            "newest": MODS[0],
+            "newest_at": _iso(now - datetime.timedelta(days=1), naive=True),
+        },
         "watching": False,
         "game_running": False,
         "errors": [],
