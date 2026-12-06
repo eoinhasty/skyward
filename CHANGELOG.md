@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Added
+- Settings → Launching → **Mod Organizer profile**: choose which MO2 profile you play. The game starts
+  with its mods, and the launcher reads, checks and backs up its saves (each profile has its own folder in
+  the vault). Profiles come from MO2 itself; Default stays the default.
+
 ### Changed
 - The launcher's JavaScript and CSS are now checked with ESLint and laid out with Prettier, on every commit
   and in CI, like the Python code with ruff.

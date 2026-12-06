@@ -358,7 +358,8 @@ def run(fix=False, updates=False, *, save_context=None, dry=False):
         lo = skydata.LoadOrder(s)
     else:
         s, lo = save_context
-    char = re.search(r"_([0-9A-F]{8})_", os.path.basename(s.path)).group(1)
+    m = re.search(r"_([0-9A-F]{8})_", os.path.basename(s.path))
+    char = m.group(1) if m else "unknown"  # a save renamed by hand (or by a test tool) has no character id
     print(
         "PREFLIGHT - %s, newest save %s (%s played)"
         % (datetime.datetime.now().strftime("%a %b %d %H:%M"), short(s.path), sr.playtime(s.header["game_time"]))

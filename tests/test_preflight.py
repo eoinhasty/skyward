@@ -41,3 +41,9 @@ def test_the_backup_check_without_copying_never_touches_the_vault(monkeypatch):
     monkeypatch.setattr(preflight, "results", [])
     preflight.check_backup(copy=False)
     assert preflight.results[-1][0] == "OK"
+
+
+def test_a_save_without_a_character_id_in_its_name_still_gets_checked(calls):
+    renamed = types.SimpleNamespace(path="auto_test.ess", header={"game_time": "1.00.00"})
+    preflight.run(save_context=(renamed, None), dry=True)
+    assert calls == {"copy": False, "fix": False}
