@@ -22,14 +22,14 @@ SETTLE = 15  # seconds
 
 
 def dest_dir(profile):
-    d = os.path.join(ROOT, profile)
-    os.makedirs(d, exist_ok=True)
-    return d
+    """The profile's folder in the vault (made by the first backup)."""
+    return os.path.join(ROOT, profile)
 
 
 def backup(profile="Default"):
     """Copy new saves. -> (copied save names, pruned save names)."""
     src, dst = saves_dir(profile), dest_dir(profile)
+    os.makedirs(dst, exist_ok=True)
     now, copied = time.time(), []
     for name in sorted(os.listdir(src)):
         if not name.lower().endswith(".ess"):
@@ -69,7 +69,7 @@ def prune(dst):
 
 def summary(profile="Default"):
     dst = dest_dir(profile)
-    files = [os.path.join(dst, n) for n in os.listdir(dst)]
+    files = [os.path.join(dst, n) for n in os.listdir(dst)] if os.path.isdir(dst) else []
     saves = [f for f in files if f.lower().endswith(".ess")]
     size = sum(os.path.getsize(f) for f in files)
     newest = max(saves, key=os.path.getmtime) if saves else None

@@ -1,0 +1,43 @@
+"""The checks before playing. A test run (dry) only looks: nothing goes to the vault or leaves the save folder."""
+
+import types
+
+import pytest
+
+from skyward.launch import preflight
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """Every check stubbed out; the vault and co-save checks record what they were asked to do."""
+    seen = {}
+    for name in [n for n in dir(preflight) if n.startswith("check_")]:
+        monkeypatch.setattr(preflight, name, lambda *a, **k: None)
+    monkeypatch.setattr(preflight, "check_backup", lambda copy=True: seen.update(copy=copy))
+    monkeypatch.setattr(preflight, "check_cosaves", lambda fix: seen.update(fix=fix))
+    return seen
+
+
+SAVE = types.SimpleNamespace(path="Save1_0000ABCD_0_x.ess", header={"game_time": "1.00.00"})
+
+
+def test_a_real_run_backs_up_and_fixes(calls):
+    preflight.run(fix=True, save_context=(SAVE, None))
+    assert calls == {"copy": True, "fix": True}
+
+
+def test_a_test_run_only_looks(calls):
+    preflight.run(fix=True, save_context=(SAVE, None), dry=True)
+    assert calls == {"copy": False, "fix": False}
+
+
+def test_the_backup_check_without_copying_never_touches_the_vault(monkeypatch):
+    def no(*a):
+        raise AssertionError("copied to the vault")
+
+    monkeypatch.setattr(preflight.save_backup, "backup", no)
+    monkeypatch.setattr(preflight.save_backup, "summary", lambda *a: (3, 1048576, None))
+    monkeypatch.setattr(preflight.save_backup, "dest_dir", lambda *a: "vault")
+    monkeypatch.setattr(preflight, "results", [])
+    preflight.check_backup(copy=False)
+    assert preflight.results[-1][0] == "OK"

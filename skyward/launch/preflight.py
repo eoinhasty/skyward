@@ -324,8 +324,8 @@ def update_row():
     )
 
 
-def check_backup():
-    copied, pruned = save_backup.backup(PROFILE)
+def check_backup(copy=True):
+    copied, pruned = save_backup.backup(PROFILE) if copy else ([], [])
     n, size, newest = save_backup.summary(PROFILE)
     report(
         "OK" if n else "WARN",
@@ -349,8 +349,10 @@ def show(row):
         print("                     " + d)
 
 
-def run(fix=False, updates=False, *, save_context=None):
-    """Run every check, printing each result as it comes. -> {"FAIL": n, "WARN": n, "INFO": n}."""
+def run(fix=False, updates=False, *, save_context=None, dry=False):
+    """Run every check, printing each result as it comes. -> {"FAIL": n, "WARN": n, "INFO": n}.
+    dry (a test run): look only; nothing is copied to the vault or deleted from the save folder."""
+    fix = fix and not dry
     del results[:]
     if save_context is None:
         s = ess.Save(sr.pick_save(None))
@@ -370,7 +372,7 @@ def run(fix=False, updates=False, *, save_context=None):
         check_skse,
         check_crashes,
         lambda: check_save(s, char),
-        check_backup,
+        lambda: check_backup(copy=not dry),
         lambda: check_mods(s, lo),
         check_overwrite,
         lambda: check_cosaves(fix),

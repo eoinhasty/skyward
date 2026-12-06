@@ -378,7 +378,7 @@ def build_backups():
     except OSError:  # no profile to compare with: mark nothing
         loads = None
     rows = []
-    for name in os.listdir(d):
+    for name in os.listdir(d) if os.path.isdir(d) else []:  # no vault yet: nothing backed up
         if name.lower().endswith(".ess"):
             p = os.path.join(d, name)
             rows.append(
