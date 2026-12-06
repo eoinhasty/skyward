@@ -56,12 +56,14 @@ never starts the game. It uses the art from step 2 if you've built it, and draws
 
 ```
 pip install -r requirements-dev.txt
+npm install
 git config core.hooksPath .githooks
 ```
 
 | Check | Command | Runs |
 | --- | --- | --- |
 | Lint and format | `ruff check .` and `ruff format --check .` | on every commit, and in CI |
+| Lint and format the front end | `npm run lint` (ESLint and Prettier; `npm run format` fixes the layout) | on every commit, and in CI |
 | Unit tests | `pytest` | on every commit, and in CI |
 | Tests against a real install | `pytest -m local` | by hand |
 | Launcher self-test | `python tests/selftest.py` | before each merge into `main` (about 10 s) |

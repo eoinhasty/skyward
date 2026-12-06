@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Changed
+- The launcher's JavaScript and CSS are now checked with ESLint and laid out with Prettier, on every commit
+  and in CI, like the Python code with ruff.
+
 ### Fixed
 - A request that failed inside the launcher (a backup, a restore, opening a folder) now shows what went wrong
   and writes the details to `launcher.log`; before, the button did nothing and left no trace.

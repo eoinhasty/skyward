@@ -1,0 +1,8 @@
+# Prettier formats the launcher's JS and CSS; the HTML, Markdown and data files are kept as written
+*.html
+*.md
+*.json
+*.yml
+archive/
+.selftest/
+skyward/launcher/assets/

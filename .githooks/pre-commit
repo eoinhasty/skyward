@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lint, format and unit tests before every commit. main only takes merges.
+# Lint, format and unit tests (Python and the launcher's JS and CSS) before every commit. main only takes merges.
 branch=$(git symbolic-ref --short HEAD 2>/dev/null)
 if [ "$branch" = "main" ]; then
   echo "pre-commit: main only takes merges; commit on a feat/, fix/, docs/ or chore/ branch" >&2
@@ -8,3 +8,6 @@ fi
 python -m ruff check -q . || exit 1
 python -m ruff format --check -q . || { echo "pre-commit: run python -m ruff format ." >&2; exit 1; }
 python -m pytest -q -p no:cacheprovider >/dev/null || { python -m pytest -q -p no:cacheprovider; exit 1; }
+[ -d node_modules ] || { echo "pre-commit: run npm install for ESLint and Prettier" >&2; exit 1; }
+npx --no-install eslint --quiet . || exit 1
+npx --no-install prettier --check --log-level warn . || { echo "pre-commit: run npm run format" >&2; exit 1; }
