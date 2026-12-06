@@ -1,11 +1,14 @@
-"""Start On Save (po3_StartOnSave) loads your newest save as the game starts. For a launch that should stop at
-the main menu instead, its INI is pointed at a character no save belongs to: the plugin then loads nothing. It
-reads the INI once, early in start-up (and writes it back), so the old lines go back as soon as it has.
+"""Start On Save (po3_StartOnSave) loads your newest save as the game starts, unless its skip key (Shift) is held
+as the game starts. For a launch that should stop at the main menu, the skip key becomes F24 (a key no keyboard
+has) and the launcher holds F24 down until the plugin has read its INI: it reads it once, early in start-up, and
+writes it straight back, so the old line goes back as soon as it has. Skipping this way leaves the menu as it is;
+pointing the plugin at no save instead makes it build the save list first, which leaves a stray save panel open.
 
-The old lines wait in a small file beside the reports until then, so a launcher that closes or crashes in
-between puts them back the next time it starts or launches.
+The old line waits in a small file beside the reports until then, so a launcher that closes or crashes in
+between puts it back the next time it starts or launches.
 Usage: python -m skyward.launch.start_on_save [--restore]   (shows which INI the profile uses)"""
 
+import ctypes
 import os
 import re
 import sys
@@ -13,8 +16,8 @@ import sys
 from .. import paths
 
 REL = os.path.join("SKSE", "Plugins", "po3_StartOnSave.ini")
-NOBODY = "Skyward main menu"  # a character name no save has
-CHANGED = {"sCharacterName": NOBODY, "bStartNewGame": "false"}  # (a new game: only when there are no saves at all)
+SKIP_KEY = 0x87  # VK_F24
+CHANGED = {"iSkipAutoLoadHotkey": str(SKIP_KEY)}
 SECTION = re.compile(r"^\[Settings\][^\r\n]*", re.M)
 
 
@@ -63,7 +66,7 @@ def write(path, lines):
 
 
 def stop_at_menu(profile=None):
-    """Point the profile's INI at nobody for the next start. -> the INI changed, or None without Start On Save."""
+    """Make F24 the skip key for the next start. -> the INI changed, or None without Start On Save."""
     restore()  # anything an earlier launch left first
     path = ini_path(profile)
     if not path:
@@ -71,6 +74,11 @@ def stop_at_menu(profile=None):
     paths.write_json(pending_file(), {"ini": path, "lines": read(path)})
     write(path, {key: "%s = %s" % (key, value) for key, value in CHANGED.items()})
     return path
+
+
+def hold_skip_key(down):
+    """Press (or release) F24. The plugin asks Windows whether the key is down, so the game needn't have focus."""
+    ctypes.windll.user32.keybd_event(SKIP_KEY, 0, 0 if down else 2, 0)  # 2: KEYEVENTF_KEYUP
 
 
 def restore():

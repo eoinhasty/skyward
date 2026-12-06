@@ -63,8 +63,10 @@ def launch(force, menu=False):
         start_watch()
         return {"ok": True, "dry": True, "watch": watch["on"]}
     if menu and (ini := start_on_save.stop_at_menu()):
-        log("main menu: Start On Save will load nothing this time")
-        threading.Thread(target=restore_once_read, args=(ini, os.path.getmtime(ini)), daemon=True).start()
+        start_on_save.hold_skip_key(True)
+        log("main menu: holding F24, Start On Save's skip key for this launch")
+        menu_launch[0] = threading.Thread(target=restore_once_read, args=(ini, os.path.getmtime(ini)), daemon=True)
+        menu_launch[0].start()
     elif start_on_save.restore():
         log("Start On Save put back (left from an earlier main-menu launch)")
     subprocess.Popen(
@@ -77,24 +79,38 @@ def launch(force, menu=False):
     return {"ok": True, "watch": watch["on"]}
 
 
+menu_launch = [None]  # the thread finishing a main-menu launch
+
+
 def restore_once_read(ini, written):
-    """Start On Save reads its INI once as the game starts, and writes it straight back: put the old lines back
-    after that, or once the game has run for two minutes, or after ten if it never starts."""
+    """Start On Save reads its INI once as the game starts, writes it straight back and then checks its skip key:
+    let go of F24 and put the old line back after that, or once the game has run for two minutes, or after ten
+    minutes if it never starts."""
     began, running_since = time.time(), None
-    while time.time() - began < 600:
-        time.sleep(2)
-        try:
-            if os.path.getmtime(ini) > written:
-                time.sleep(1)  # let the plugin finish writing
+    try:
+        while time.time() - began < 600:
+            time.sleep(2)
+            try:
+                if os.path.getmtime(ini) > written:
+                    time.sleep(3)  # the key check comes right after the read
+                    break
+            except OSError:
                 break
-        except OSError:
-            break
-        if paths.is_running("SkyrimSE.exe"):
-            running_since = running_since or time.time()
-            if time.time() - running_since > 120:
-                break
-    if start_on_save.restore():
-        log("Start On Save put back: the next launch loads your newest save again")
+            if paths.is_running("SkyrimSE.exe"):
+                running_since = running_since or time.time()
+                if time.time() - running_since > 120:
+                    break
+    finally:
+        start_on_save.hold_skip_key(False)
+        if start_on_save.restore():
+            log("Start On Save put back: the next launch loads your newest save again")
+
+
+def finish_menu_launch():
+    """Before the launcher exits: let a main-menu launch finish, so F24 is let go and the INI put back."""
+    t = menu_launch[0]
+    if t and t.is_alive():
+        t.join(600)
 
 
 def game_running():

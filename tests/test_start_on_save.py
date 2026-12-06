@@ -1,4 +1,4 @@
-"""A main-menu launch points Start On Save at nobody, then puts the INI back exactly as it was."""
+"""A main-menu launch makes F24 Start On Save's skip key, then puts the INI back exactly as it was."""
 
 import pytest
 
@@ -7,7 +7,7 @@ from skyward.launch import start_on_save as sos
 
 INI = (
     "﻿[Settings]\r\n\r\n;Auto load saves belonging to this character only.\r\nsCharacterName = \r\n\r\n"
-    ";Automatically start a new game if there are no saves.\r\nbStartNewGame = true\r\n"
+    ";Skip autoload by pressing this key (default: SHIFT) before the main menu loads.\r\niSkipAutoLoadHotkey = 16\r\n"
 )
 
 
@@ -50,12 +50,12 @@ def test_without_start_on_save_there_is_nothing_to_change(mo2):
     assert sos.stop_at_menu() is None
 
 
-def test_a_main_menu_launch_points_it_at_nobody(mo2):
+def test_a_main_menu_launch_makes_f24_the_skip_key(mo2):
     _root, ini = mo2
     sos.stop_at_menu()
     text = ini.read_bytes().decode("utf-8")
-    assert "sCharacterName = %s\r\n" % sos.NOBODY in text
-    assert "bStartNewGame = false\r\n" in text
+    assert "iSkipAutoLoadHotkey = 135\r\n" in text  # VK_F24
+    assert "sCharacterName = \r\n" in text  # the rest as it was
     assert text.startswith("﻿[Settings]\r\n\r\n;Auto load")  # BOM, comments and line ends kept
 
 
@@ -70,9 +70,9 @@ def test_putting_it_back_restores_every_byte(mo2):
 def test_values_the_plugin_rewrote_meanwhile_are_put_back_too(mo2):
     _root, ini = mo2
     sos.stop_at_menu()
-    ini.write_text("[Settings]\nsCharacterName = %s\nbStartNewGame = false\n" % sos.NOBODY)  # the plugin's own save
+    ini.write_text("[Settings]\nsCharacterName = \niSkipAutoLoadHotkey = 135\n")  # the plugin's own save
     sos.restore()
-    assert ini.read_text() == "[Settings]\nsCharacterName = \nbStartNewGame = true\n"
+    assert ini.read_text() == "[Settings]\nsCharacterName = \niSkipAutoLoadHotkey = 16\n"
 
 
 def test_a_second_main_menu_launch_keeps_the_real_values(mo2):
@@ -81,3 +81,18 @@ def test_a_second_main_menu_launch_keeps_the_real_values(mo2):
     sos.stop_at_menu()  # the first was never put back (the launcher closed)
     sos.restore()
     assert ini.read_bytes() == INI.encode("utf-8")
+
+
+def test_f24_is_always_let_go_and_the_ini_put_back(mo2, monkeypatch):
+    from skyward.launcher import game
+
+    _root, ini = mo2
+    keys = []
+    monkeypatch.setattr(sos, "hold_skip_key", keys.append)
+    monkeypatch.setattr(game, "log", lambda *a: None)
+    monkeypatch.setattr(game.time, "sleep", lambda s: None)
+    sos.stop_at_menu()
+    ini.unlink()  # gone meanwhile: the wait ends at once
+    game.restore_once_read(str(ini), 0)
+    assert keys == [False]
+    assert sos.restore() is None  # nothing left waiting

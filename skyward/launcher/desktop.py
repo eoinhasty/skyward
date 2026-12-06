@@ -70,6 +70,7 @@ def quit_soon():
             log("last backup before quitting failed: " + traceback.format_exc())
         time.sleep(0.2)
         close_window()
+        game.finish_menu_launch()
         os._exit(0)
 
     threading.Thread(target=bye, daemon=True).start()
@@ -84,6 +85,7 @@ def watchdog():
         alive = edge_proc[0] is not None and edge_proc[0].poll() is None
         if quiet > (600 if alive else 8) and not game.watch["on"]:
             log("window closed - exiting")
+            game.finish_menu_launch()
             os._exit(0)
 
 
