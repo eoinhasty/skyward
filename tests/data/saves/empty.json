@@ -1,0 +1,158 @@
+{
+ "header": {
+  "version": 12,
+  "number": 1,
+  "name": "Nobody",
+  "level": 1,
+  "location": "Nowhere",
+  "game_time": "0.01.00",
+  "race": "NordRace",
+  "sex": 0,
+  "xp": 0.0,
+  "xp_needed": 1.0,
+  "filetime": 0,
+  "shot_w": 2,
+  "shot_h": 1,
+  "compression": 2
+ },
+ "shot": {
+  "size": 8,
+  "sha256": "79dc13cb9021111a"
+ },
+ "form_version": 78,
+ "plugins": [],
+ "light_plugins": [],
+ "formids": [],
+ "global_data": {
+  "0": {
+   "size": 4,
+   "sha256": "df3f619804a92fdb"
+  },
+  "1": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "2": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "3": {
+   "size": 1,
+   "sha256": "6e340b9cffb37a98"
+  },
+  "4": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "5": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "6": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "7": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "8": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "100": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "101": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "102": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "103": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "104": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "105": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "106": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "107": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "108": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "109": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "110": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "111": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "112": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "113": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "114": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "1000": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "1001": {
+   "size": 30,
+   "sha256": "393f0f645591618c"
+  },
+  "1002": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "1003": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "1004": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  },
+  "1005": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c14"
+  }
+ },
+ "misc_stats": {},
+ "globals": [],
+ "change_forms": [],
+ "papyrus": {
+  "size": 30,
+  "strings": 0,
+  "scripts": {},
+  "instances": [],
+  "vars": {}
+ }
+}

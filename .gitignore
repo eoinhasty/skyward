@@ -27,6 +27,7 @@ build/
 
 # Test and self-test output
 .selftest/
+.snapshots/
 
 # Node (ESLint and Prettier)
 node_modules/

@@ -2,10 +2,9 @@
 save folder, the vault on D: or the launcher's settings."""
 
 import os
-import struct
 import sys
-import zlib
 
+import esswriter
 import pytest
 
 # settings.py picks its settings file from argv at import time; the dry one is never the real settings.json
@@ -43,25 +42,13 @@ def write_save(folder, name, size=64, age=3600, cosave=True):
 
 
 def ess_bytes(plugins, light=(), compression=2, form_version=78, shot=(2, 1)):
-    """A minimal made-up save: the header, a tiny screenshot and a body that holds only the plugin lists.
-    compression: 0 none, 1 zlib, 2 LZ4 (written as a single literal-only block, which is valid LZ4)."""
+    """A made-up save that differs only in its plugin lists (esswriter.save for anything more)."""
+    return esswriter.save(plugins=plugins, light=light, compression=compression, form_version=form_version, shot=shot)
 
-    def ws(text):
-        b = text.encode("cp1252")
-        return struct.pack("<H", len(b)) + b
 
-    header = struct.pack("<II", 12, 7) + ws("Test") + struct.pack("<I", 3) + ws("Nowhere") + ws("0.01.00")
-    header += ws("NordRace") + struct.pack("<HffQII", 0, 0.0, 1.0, 0, *shot) + struct.pack("<H", compression)
-    info = struct.pack("<B", len(plugins)) + b"".join(ws(p) for p in plugins)
-    if form_version >= 78:
-        info += struct.pack("<H", len(light)) + b"".join(ws(p) for p in light)
-    body = struct.pack("<BI", form_version, len(info)) + info + b"\0" * 64  # the rest of a real body follows
-    if compression == 1:
-        packed = zlib.compress(body)
-    elif compression == 2:
-        n = len(body) - 15
-        packed = bytes([0xF0]) + b"\xff" * (n // 255) + bytes([n % 255]) + body
-    if compression:
-        body = struct.pack("<II", len(body), len(packed)) + packed
-    shot_bytes = b"\x80" * (shot[0] * shot[1] * 4)
-    return b"TESV_SAVEGAME" + struct.pack("<I", len(header)) + header + shot_bytes + body
+def pytest_addoption(parser):
+    parser.addoption(
+        "--update-snapshots",
+        action="store_true",
+        help="rewrite the stored made-up saves and their expected output in tests/data instead of comparing",
+    )
