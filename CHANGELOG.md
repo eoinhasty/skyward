@@ -15,6 +15,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   and writes the details to `launcher.log`; before, the button did nothing and left no trace.
 - Problems that were skipped without a word (the last backup on quitting, game archives that can't be read,
   places the Atlas can't put in a hold) are now noted in `launcher.log`.
+- A test run of the launcher (`--dry-launch`) no longer copies saves into the vault or deletes orphaned
+  co-saves while it runs the checks; it only looks.
 
 ## 0.1.0 (2026-12-03)
 

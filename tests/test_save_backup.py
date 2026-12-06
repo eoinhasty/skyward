@@ -61,3 +61,9 @@ def test_prune_leaves_files_newer_than_the_cutoff_alone(tmp_path, monkeypatch):
 
     assert save_backup.prune(str(tmp_path)) == []
     assert len([n for n in os.listdir(tmp_path) if n.endswith(".ess")]) == 5
+
+
+def test_looking_at_an_empty_vault_makes_no_folder(save_dirs):
+    _saves, vault = save_dirs
+    assert save_backup.summary("Default") == (0, 0, None)
+    assert not vault.exists()

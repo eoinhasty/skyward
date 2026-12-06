@@ -3,6 +3,7 @@ journal, vault and atlas. Also the Nexus update row, which is asked for separate
 
 import datetime
 import os
+import sys
 import threading
 import time
 import traceback
@@ -76,7 +77,9 @@ def load_all():
     apply_settings(cfg)
 
     def run_checks():
-        counts = preflight.run(fix=True, save_context=(s, lo))  # Nexus updates: in the background, below
+        counts = preflight.run(
+            fix=True, save_context=(s, lo), dry="--dry-launch" in sys.argv
+        )  # Nexus updates: in the background, below
         with lock:
             state["preflight"]["counts"] = counts
             state["checks_at"] = datetime.datetime.now().isoformat()
