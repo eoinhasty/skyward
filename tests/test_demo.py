@@ -166,6 +166,36 @@ def test_screenshots_are_cut_from_the_players_backdrops(own_art):
     assert im.size == (640, 360) and im.getpixel((320, 180))[0] > 150  # the red backdrop
 
 
+STORED_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "state", "demo.json")
+
+
+def test_the_demo_state_matches_its_stored_copy(monkeypatch, request):
+    """/api/state in full, as the page receives it: any change to its shape or content shows up here. After a
+    deliberate change, rewrite it with `pytest tests/test_demo.py --update-snapshots` and look over the diff."""
+    import datetime
+    import types
+
+    class Frozen(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 3, 14, 18, 30, tzinfo=tz)
+
+    monkeypatch.setattr(demo, "datetime", types.SimpleNamespace(**{**vars(datetime), "datetime": Frozen}))
+    utc = datetime.UTC  # the same on every PC, whatever its time zone
+    monkeypatch.setattr(
+        demo, "_iso", lambda t, naive=False: (t if naive else t.replace(tzinfo=utc)).isoformat(timespec="minutes")
+    )
+    demo._state.cache_clear()
+    state = json.loads(demo.get("/api/state")[1])
+
+    if request.config.getoption("--update-snapshots"):
+        os.makedirs(os.path.dirname(STORED_STATE), exist_ok=True)
+        with open(STORED_STATE, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
+    with open(STORED_STATE, encoding="utf-8") as f:
+        assert state == json.load(f)
+
+
 def test_a_map_without_places_falls_back_to_the_island(own_art):
     os.remove(demo.PLACES)
     demo._state.cache_clear()

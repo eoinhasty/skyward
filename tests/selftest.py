@@ -129,33 +129,45 @@ def wait_for_load(seconds=120):
     return False
 
 
-def main():
-    if not os.path.exists(EDGE):
-        print("selftest: Edge not found, skipped")
-        return 0
+def port_in_use():
     try:
         urllib.request.urlopen(BASE, timeout=1).close()
-        print("selftest: something is already on port %d; stop it first" % PORT)
-        return 1
+        return True
     except OSError:
-        pass
-    work = tempfile.mkdtemp(prefix="skyward-selftest-")
-    log = open(os.path.join(work, "server.log"), "w")
-    server = subprocess.Popen(
-        [
-            sys.executable,
-            "-E",
-            "-s",
-            "-m",
-            "skyward.launcher",
-            "--port=%d" % PORT,
-            "--no-window",
-            "--dry-launch",
-        ],
+        return False
+
+
+def start_server(log):
+    """A test launcher on PORT: no window, never the game, the real saves only read."""
+    return subprocess.Popen(
+        [sys.executable, "-E", "-s", "-m", "skyward.launcher", "--port=%d" % PORT, "--no-window", "--dry-launch"],
         stdout=log,
         stderr=subprocess.STDOUT,
         cwd=ROOT,  # -m finds the package from here
     )
+
+
+def stop_server(server):
+    try:
+        urllib.request.urlopen(urllib.request.Request(BASE + "api/quit", data=b"{}", method="POST"), timeout=5)
+    except OSError:
+        pass
+    try:
+        server.wait(10)
+    except subprocess.TimeoutExpired:
+        server.kill()
+
+
+def main():
+    if not os.path.exists(EDGE):
+        print("selftest: Edge not found, skipped")
+        return 0
+    if port_in_use():
+        print("selftest: something is already on port %d; stop it first" % PORT)
+        return 1
+    work = tempfile.mkdtemp(prefix="skyward-selftest-")
+    log = open(os.path.join(work, "server.log"), "w")
+    server = start_server(log)
     failed = 0
     try:
         if not wait_for_server():
@@ -174,14 +186,7 @@ def main():
             failed += bool(problems)
         print("%d of %d passed in %.0f s" % (len(tests) - failed, len(tests), time.time() - start))
     finally:
-        try:
-            urllib.request.urlopen(urllib.request.Request(BASE + "api/quit", data=b"{}", method="POST"), timeout=5)
-        except OSError:
-            pass
-        try:
-            server.wait(10)
-        except subprocess.TimeoutExpired:
-            server.kill()
+        stop_server(server)
         log.close()
     if "Traceback" in open(log.name, encoding="utf-8", errors="replace").read():
         print("FAIL  the server logged an error; see " + log.name)
