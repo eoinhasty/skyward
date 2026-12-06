@@ -9,6 +9,7 @@ import time
 import traceback
 
 from .. import paths
+from ..launch import start_on_save
 from ..saves import ess, perk_trees, save_atlas, save_plan, skydata
 from ..saves import save_changes as sc
 from ..saves import save_report as sr
@@ -189,6 +190,7 @@ def build_modlist():
         if t > when:
             newest, when = n, t
     return {
+        "autoload": bool(start_on_save.ini_path()),  # Start On Save: Continue loads the newest save
         "mods": len(names),
         "newest": newest,
         "newest_at": datetime.datetime.fromtimestamp(when).isoformat(timespec="minutes") if when else None,

@@ -141,6 +141,7 @@ function renderPreflight(pf, busy) {
     badge = $("#nav-prep"),
     home = $("#home-prep");
   btn.classList.toggle("preparing", !c && !S.game_running);
+  $("#play-menu").hidden = !(S.modlist && S.modlist.autoload); // only Start On Save loads a save by itself
   if (S.game_running) {
     btn.disabled = true;
     $("#play-label").textContent = "Skyrim is running";
@@ -158,6 +159,7 @@ function renderPreflight(pf, busy) {
         ? "Ready, with warnings - see Preparations."
         : "All is in order.";
   }
+  $("#play-menu").disabled = btn.disabled;
   if (c) {
     v.className = "verdict " + (c.FAIL ? "fail" : c.WARN ? "warn" : "ok");
     v.textContent = c.FAIL ? "Not ready to set out" : c.WARN ? "Ready, with warnings" : "All is in order";

@@ -141,6 +141,53 @@
   font-size: 18px;
   min-height: 22px;
 }
+/* Continue and, under it at the same width, Main menu: a quieter item in the style of the left-hand menu */
+.play-stack {
+  display: inline-flex;
+  flex-direction: column;
+}
+.play-menu {
+  position: relative;
+  margin-top: 2px;
+  padding: 7px 0 5px;
+  font-size: 19px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9f9a8f;
+  transition:
+    color 0.15s,
+    text-shadow 0.15s;
+}
+.play-menu::before,
+.play-menu::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -5px;
+  border: 1px solid var(--ink);
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.18s;
+}
+.play-menu::before {
+  left: 22px;
+}
+.play-menu::after {
+  right: 22px;
+}
+.play-menu:hover:not(:disabled) {
+  color: #fff;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+}
+.play-menu:hover:not(:disabled)::before,
+.play-menu:hover:not(:disabled)::after {
+  transform: rotate(45deg) scale(1);
+}
+.play-menu:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .road-row {
   display: flex;
   justify-content: space-between;

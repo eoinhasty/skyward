@@ -75,6 +75,11 @@ def main():
             build_assets.map_markers()
         except Exception:
             log("map build failed: " + traceback.format_exc())
+    if "--dry-launch" not in sys.argv and not paths.is_running("SkyrimSE.exe"):
+        from ..launch import start_on_save
+
+        if start_on_save.restore():  # a main-menu launch whose launcher closed before it could
+            log("Start On Save put back (left from an earlier main-menu launch)")
     if not demo.ON:
         loading.start_loading()
         threading.Thread(target=game.keeper, daemon=True).start()

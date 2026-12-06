@@ -13,6 +13,7 @@ import time
 import traceback
 
 from .. import paths
+from ..launch import start_on_save
 from ..saves import crash_report
 from . import desktop, loading
 from .appstate import PORT, backup_saves, lock, set_state, state
@@ -37,7 +38,8 @@ def mo2_profile():
     return None
 
 
-def launch(force):
+def launch(force, menu=False):
+    """Start Skyrim through MO2, into the newest save (Start On Save), or at the main menu with menu."""
     if paths.is_running("SkyrimSE.exe") and "--dry-launch" not in sys.argv:
         return {"ok": False, "error": "Skyrim is already running."}
     with lock:
@@ -56,10 +58,17 @@ def launch(force):
             "ok": False,
             "error": "MO2 is open on the '%s' profile - switch it to %s first." % (mo2_profile(), paths.PROFILE),
         }
-    if "--dry-launch" in sys.argv:  # testing: everything but starting the game
-        log("dry launch (would start Skyrim now)")
+    if "--dry-launch" in sys.argv:  # testing: everything but starting the game (and the INI)
+        log("dry launch (would start Skyrim now%s)" % (" at the main menu" if menu else ""))
         start_watch()
         return {"ok": True, "dry": True, "watch": watch["on"]}
+    if menu and (ini := start_on_save.stop_at_menu()):
+        start_on_save.hold_skip_key(True)
+        log("main menu: holding F24, Start On Save's skip key for this launch")
+        menu_launch[0] = threading.Thread(target=restore_once_read, args=(ini, os.path.getmtime(ini)), daemon=True)
+        menu_launch[0].start()
+    elif start_on_save.restore():
+        log("Start On Save put back (left from an earlier main-menu launch)")
     subprocess.Popen(
         [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", paths.PROFILE, "moshortcut://:SKSE"],
         cwd=paths.MO2,
@@ -68,6 +77,40 @@ def launch(force):
     log("launched Skyrim")
     start_watch()
     return {"ok": True, "watch": watch["on"]}
+
+
+menu_launch = [None]  # the thread finishing a main-menu launch
+
+
+def restore_once_read(ini, written):
+    """Start On Save reads its INI once as the game starts, writes it straight back and then checks its skip key:
+    let go of F24 and put the old line back after that, or once the game has run for two minutes, or after ten
+    minutes if it never starts."""
+    began, running_since = time.time(), None
+    try:
+        while time.time() - began < 600:
+            time.sleep(2)
+            try:
+                if os.path.getmtime(ini) > written:
+                    time.sleep(3)  # the key check comes right after the read
+                    break
+            except OSError:
+                break
+            if paths.is_running("SkyrimSE.exe"):
+                running_since = running_since or time.time()
+                if time.time() - running_since > 120:
+                    break
+    finally:
+        start_on_save.hold_skip_key(False)
+        if start_on_save.restore():
+            log("Start On Save put back: the next launch loads your newest save again")
+
+
+def finish_menu_launch():
+    """Before the launcher exits: let a main-menu launch finish, so F24 is let go and the INI put back."""
+    t = menu_launch[0]
+    if t and t.is_alive():
+        t.join(600)
 
 
 def game_running():
