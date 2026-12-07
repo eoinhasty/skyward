@@ -73,13 +73,18 @@ class LogHandler(logging.Handler):
 
 
 # ------------------------------------------------------------------------------------ data builders
-def local_time(snap):
-    t = datetime.datetime.fromisoformat(snap["saved"]).replace(tzinfo=datetime.UTC)
+def as_local(saved):
+    """A save's time (UTC, ISO) -> this PC's local time. One with no real time (year 1601) stays in UTC: Windows
+    can't place it in a zone."""
+    t = datetime.datetime.fromisoformat(saved).replace(tzinfo=datetime.UTC)
     try:
-        t = t.astimezone()
-    except (OSError, OverflowError):  # a save with no real time (year 1601): Windows can't place it in a zone
-        pass
-    return t.isoformat(timespec="minutes")
+        return t.astimezone()
+    except (OSError, OverflowError):
+        return t
+
+
+def local_time(snap):
+    return as_local(snap["saved"]).isoformat(timespec="minutes")
 
 
 def short(name):
@@ -277,12 +282,7 @@ def session_shots(sess, shots):
     last save or when the next session starts. Test runs on the Test profile fall outside these windows."""
 
     def local(snap):
-        return (
-            datetime.datetime.fromisoformat(snap["saved"])
-            .replace(tzinfo=datetime.UTC)
-            .astimezone()
-            .replace(tzinfo=None)
-        )
+        return as_local(snap["saved"]).replace(tzinfo=None)
 
     out = []
     for n, ss in enumerate(sess):
