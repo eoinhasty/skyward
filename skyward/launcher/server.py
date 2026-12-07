@@ -16,7 +16,7 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/quit       close the window and the server
   POST /api/hide       close the window but keep watching the game (after a launch)
   GET  /api/running    {"watching", "game_running"}: the resting page's heartbeat while the game runs
-  GET  /api/shot?n=NAME&w=PX   one of your screenshots, scaled (thumbnails cached in saves_report/thumbs)
+  GET  /api/shot?n=NAME&w=PX   one of your screenshots, scaled (thumbnails cached in %LOCALAPPDATA%\Skyward\thumbs)
   GET  /api/setup      the folders set now and every candidate found (setup.html)
   POST /api/setup/check  {"mo2", "game", "profile", "backups"}: what's wrong with them, the profiles, the save folder
   POST /api/setup      the same, saved to paths.json; the server restarts on the same port
@@ -50,7 +50,7 @@ if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.p
 from .. import paths  # noqa: E402
 from . import api, demo, desktop, game, loading, setup  # noqa: E402
 from .appstate import PORT  # noqa: E402
-from .server_data import LogHandler, log  # noqa: E402
+from .server_data import LogHandler, log, move_caches  # noqa: E402
 
 
 def bind():
@@ -74,6 +74,11 @@ def main():
             desktop.open_window(url)
         return
     setup.ON = setup.ON or (not demo.ON and not paths.configured())
+    if "--dry-launch" not in sys.argv:  # a test run never moves the player's files
+        try:
+            move_caches()  # the log and thumbnails, from the reports folder (before 0.5.2) to %LOCALAPPDATA%
+        except OSError:
+            pass  # the log may be held open by a launcher closing; it moves next time
     log("launcher started" + (" (demo)" if demo.ON else " (setup)" if setup.ON else ""))
     handler = LogHandler()
     handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
