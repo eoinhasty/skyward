@@ -208,6 +208,7 @@ function renderSettings() {
     const k = row.dataset.k,
       v = CFG[k],
       dep = hints[k][4];
+    row.style.display = CFG_META && (CFG_META.hidden || []).includes(k) ? "none" : "";
     row.classList.toggle("focus", k === setFocus);
     row.classList.toggle("disabled", !!dep && !CFG[dep]);
     const val = $(".val", row);

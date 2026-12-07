@@ -251,6 +251,12 @@ def docs_folder(game, docs=None):
     return os.path.join(docs or documents(), "My Games", name)
 
 
+def local_folder(game, local=None):
+    r"""The game's own folder under %LOCALAPPDATA% (its plugins.txt, when Mod Organizer doesn't keep one)."""
+    name = GAME_NAME + (" GOG" if game and is_gog(game) else "")
+    return os.path.join(local or os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local"), name)
+
+
 def local_saves(profile_folder):
     """True if the profile keeps its own saves (MO2's 'use profile-specific game saves')."""
     general = read_ini(os.path.join(profile_folder, "settings.ini")).get("general", {})
@@ -266,8 +272,8 @@ def saves_folder(mo2, profile, game):
 # ----------------------------------------------------------------------------------------- together
 def suggest(current=None, roots=None):
     """What the setup page starts from: the folders already set (current) where they still work, else the
-    best found. {"mo2", "mo2_exe", "mo2_instance", "game", "profile", "saves", "found": {"mo2": [...],
-    "game": [...]}}"""
+    best found. {"mo2", "mo2_exe", "mo2_instance", "game", "profile", "saves", "use_mo2", "found": {"mo2": [...],
+    "game": [...]}}. use_mo2 is False when none was found or the game was set up without it ("mo2": "")."""
     current = current or {}
     found_mo2 = mo2_instances(roots)
     pick = next(
@@ -292,6 +298,7 @@ def suggest(current=None, roots=None):
     profile = next((p for p in (current.get("profile"), pick and pick["profile"]) if p in names), None)
     profile = profile or (names[0] if names else None)
     game = found_game[0] if found_game else None
+    use_mo2 = bool(mo2) and current.get("mo2") != ""  # "" = set up without it before
     return {
         "mo2": mo2,
         "mo2_exe": pick["exe"] if pick else None,
@@ -299,7 +306,8 @@ def suggest(current=None, roots=None):
         "game": game,
         "profile": profile,
         "profiles": names,
-        "saves": saves_folder(mo2, profile, game),
+        "saves": saves_folder(mo2 if use_mo2 else None, profile, game),
+        "use_mo2": use_mo2,
         "found": {"mo2": [i["path"] for i in found_mo2], "game": found_game},
         "instances": found_mo2,
     }

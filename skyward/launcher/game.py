@@ -33,7 +33,8 @@ def mo2_profile():
 
 
 def launch(force, menu=False):
-    """Start Skyrim through MO2, into the newest save (Start On Save), or at the main menu with menu."""
+    """Start Skyrim through MO2 (or straight from the game folder without it), into the newest save (Start On
+    Save), or at the main menu with menu."""
     if paths.is_running("SkyrimSE.exe") and "--dry-launch" not in sys.argv:
         return {"ok": False, "error": "Skyrim is already running."}
     with lock:
@@ -47,7 +48,7 @@ def launch(force, menu=False):
         return {"ok": False, "error": "A check failed - see Preparations."}
     if counts["WARN"] and not force and load_settings()["warn_gate"]:
         return {"ok": False, "confirm": True, "error": "There are warnings. Launch anyway?"}
-    if paths.is_running("ModOrganizer.exe") and mo2_profile() != paths.PROFILE:
+    if not paths.PLAIN and paths.is_running("ModOrganizer.exe") and mo2_profile() != paths.PROFILE:
         return {
             "ok": False,
             "error": "MO2 is open on the '%s' profile - switch it to %s first." % (mo2_profile(), paths.PROFILE),
@@ -63,11 +64,14 @@ def launch(force, menu=False):
         menu_launch[0].start()
     elif start_on_save.restore():
         log("Start On Save put back (left from an earlier main-menu launch)")
+    if paths.PLAIN:
+        cmd = paths.game_command()
+    else:
+        shortcut = detect.launch_shortcut(detect.read_ini(paths.mo2_ini()))
+        cmd = paths.mo2_command("moshortcut://%s:%s" % (paths.MO2_INSTANCE, shortcut))
     subprocess.Popen(
-        paths.mo2_command(
-            "moshortcut://%s:%s" % (paths.MO2_INSTANCE, detect.launch_shortcut(detect.read_ini(paths.mo2_ini())))
-        ),
-        cwd=os.path.dirname(paths.MO2_EXE),
+        cmd,
+        cwd=os.path.dirname(cmd[0]),
         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
     )
     log("launched Skyrim")

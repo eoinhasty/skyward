@@ -22,7 +22,10 @@ def mo2(tmp_path, monkeypatch):
     (plugins / "po3_StartOnSave.ini").write_bytes(INI.encode("utf-8"))
     (root / "overwrite").mkdir()
     monkeypatch.setattr(paths, "MO2", str(root))
+    monkeypatch.setattr(paths, "PLAIN", False)
     monkeypatch.setattr(paths, "MODS", str(root / "mods"))
+    monkeypatch.setattr(paths, "OVERWRITE", str(root / "overwrite"))
+    monkeypatch.setattr(paths, "GAME_DATA", str(tmp_path / "Game" / "Data"))
     monkeypatch.setattr(paths, "PROFILES", str(root / "profiles"))
     monkeypatch.setattr(paths, "PROFILE", "Default")
     monkeypatch.setattr(paths, "REPORTS", str(tmp_path / "reports"))
@@ -96,3 +99,13 @@ def test_f24_is_always_let_go_and_the_ini_put_back(mo2, monkeypatch):
     game.restore_once_read(str(ini), 0)
     assert keys == [False]
     assert sos.restore() is None  # nothing left waiting
+
+
+def test_without_mod_organizer_the_ini_is_in_the_game_folder(tmp_path, monkeypatch):
+    ini = tmp_path / "Data" / "SKSE" / "Plugins" / "po3_StartOnSave.ini"
+    ini.parent.mkdir(parents=True)
+    ini.write_text("[Settings]\n")
+    monkeypatch.setattr(paths, "MO2", "")
+    monkeypatch.setattr(paths, "PLAIN", True)
+    monkeypatch.setattr(paths, "GAME_DATA", str(tmp_path / "Data"))
+    assert sos.ini_path() == str(ini)

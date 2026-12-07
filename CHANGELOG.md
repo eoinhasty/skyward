@@ -6,8 +6,19 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Added
+- Mod Organizer is optional: untick "I use Mod Organizer" in the setup when your mods go straight into the
+  game's Data folder. Skyward then reads the game's own plugin list, starts SKSE (or the game itself) from the
+  game folder, and leaves out what needs Mod Organizer (profiles, the mod-update check, Open Mod Organizer).
+- Without SKSE installed, Preparations says so instead of waiting for its log.
+
 ### Changed
 - The README says that Skyward isn't affiliated with Bethesda and includes none of the game's files.
+
+### Fixed
+- Files in Mod Organizer's overwrite folder now win over every mod, as they do in the game; before, the save
+  tools looked there after the mods.
+- A save with no real save time no longer stops the Chronicle from loading.
 
 ## 0.4.0 (2026-12-07)
 

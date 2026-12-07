@@ -71,8 +71,8 @@ def file_owner(rel):
         hit = skydata.find(rel.replace("\\", "/"))
     except Exception:
         return None
-    mods = os.path.join(paths.MO2, "mods") + os.sep
-    if hit and hit.lower().startswith(mods.lower()):
+    mods = os.path.join(paths.MODS, "")
+    if hit and paths.MODS and hit.lower().startswith(mods.lower()):
         return hit[len(mods) :].split(os.sep)[0]
     return None
 
@@ -99,7 +99,7 @@ def owners():
         except Exception:
             mods = []
         for mod in reversed(list(mods)):  # later (higher priority) mods win
-            root = os.path.join(paths.MO2, "mods", mod)
+            root = os.path.join(paths.MODS, mod)
             for pattern in (
                 "*.esp",
                 "*.esm",

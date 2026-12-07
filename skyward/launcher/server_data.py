@@ -62,7 +62,11 @@ class LogHandler(logging.Handler):
 
 # ------------------------------------------------------------------------------------ data builders
 def local_time(snap):
-    t = datetime.datetime.fromisoformat(snap["saved"]).replace(tzinfo=datetime.UTC).astimezone()
+    t = datetime.datetime.fromisoformat(snap["saved"]).replace(tzinfo=datetime.UTC)
+    try:
+        t = t.astimezone()
+    except (OSError, OverflowError):  # a save with no real time (year 1601): Windows can't place it in a zone
+        pass
     return t.isoformat(timespec="minutes")
 
 

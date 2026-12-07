@@ -85,8 +85,11 @@ def check(body):
     mo2_in = str(body.get("mo2") or "").strip().strip('"')
     game_in = str(body.get("game") or "").strip().strip('"')
     backups = str(body.get("backups") or "").strip().strip('"')
+    use_mo2 = body.get("use_mo2", True) is not False  # off: a plain game folder, mods straight in its Data
     mo2, exe, instance, names = None, None, "", []
-    if not mo2_in:
+    if not use_mo2:
+        pass
+    elif not mo2_in:
         errors["mo2"] = "Choose the Mod Organizer folder."
     else:
         mo2, exe, instance = _resolve_mo2(mo2_in)
@@ -98,7 +101,8 @@ def check(body):
     if not detect.is_game(game_in):
         errors["game"] = "SkyrimSE.exe isn't in this folder." if game_in else "Choose the game folder."
     profile = next((p for p in (body.get("profile"), "Default") if p in names), names[0] if names else None)
-    saves = detect.saves_folder(mo2, profile, game_in if not errors.get("game") else None) if profile else None
+    game_ok = game_in if not errors.get("game") else None
+    saves = detect.saves_folder(mo2, profile, game_ok) if profile or not use_mo2 else None
     backup = body.get("backup", True) is not False
     if not backup:
         pass  # no backups: the folder isn't needed
@@ -111,6 +115,7 @@ def check(body):
     return {
         "ok": not errors,
         "errors": errors,
+        "use_mo2": use_mo2,
         "mo2": mo2,
         "mo2_exe": exe,
         "mo2_instance": instance,
@@ -132,7 +137,10 @@ def apply(body):
         return c
     if "--dry-launch" in sys.argv:
         return dict(c, dry=True)
-    paths.save_config({k: c[k] for k in ("mo2", "mo2_exe", "mo2_instance", "game", "backups") if c[k] is not None})
+    folders = {k: c[k] for k in ("mo2", "mo2_exe", "mo2_instance", "game", "backups") if c[k] is not None}
+    if not c["use_mo2"]:  # "mo2": "" tells the next start not to look for one
+        folders.update(mo2="", mo2_exe="", mo2_instance="")
+    paths.save_config(folders)
     saved = paths.read_json(SETTINGS_FILE, {})
     saved = dict(saved if isinstance(saved, dict) else {}, profile=c["profile"], backup=c["backup"])
     paths.write_json(SETTINGS_FILE, saved, indent=2)

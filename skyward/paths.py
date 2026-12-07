@@ -67,13 +67,16 @@ def _config():
 
 
 _cfg = _config()
-_found = {} if _cfg.get("mo2") and _cfg.get("game") else detect.suggest(_cfg)  # only when something is missing
-MO2 = _cfg.get("mo2") or _found.get("mo2") or ""  # where the MO2 instance keeps its profiles and mods
+# looked for only when something is missing; "mo2": "" means set up without Mod Organizer
+_found = {} if _cfg.get("game") and "mo2" in _cfg else detect.suggest(_cfg)
+MO2 = _cfg.get("mo2", _found.get("mo2")) or ""  # where the MO2 instance keeps its profiles and mods
+PLAIN = not MO2  # no Mod Organizer: mods go straight into the game's Data folder, the game keeps the plugin list
 MO2_EXE = _cfg.get("mo2_exe") or _found.get("mo2_exe") or os.path.join(MO2, "ModOrganizer.exe")
 MO2_INSTANCE = _cfg.get("mo2_instance") or _found.get("mo2_instance") or ""  # a global instance's name; "" = portable
-MODS = os.path.join(MO2, "mods")
-PROFILES = os.path.join(MO2, "profiles")
-DOWNLOADS = _cfg.get("downloads") or os.path.join(MO2, "downloads")
+MODS = os.path.join(MO2, "mods") if MO2 else ""
+PROFILES = os.path.join(MO2, "profiles") if MO2 else ""
+OVERWRITE = os.path.join(MO2, "overwrite") if MO2 else ""  # where MO2 puts files the game and tools write
+DOWNLOADS = _cfg.get("downloads") or (os.path.join(MO2, "downloads") if MO2 else "")
 GAME = _cfg.get("game") or _found.get("game") or ""
 GAME_DATA = os.path.join(GAME, "Data")
 BACKUPS = _cfg.get("backups") or os.path.join(HOME, "Skyward", "save backups")  # best on another drive
@@ -81,6 +84,7 @@ REPORTS = _cfg.get("reports") or os.path.join(HOME, "Skyward", "reports")  # sna
 NOTES = _cfg.get("notes") or REPORTS  # optional Quest Priority.md
 SEVENZIP = _cfg.get("sevenzip") or r"C:\Program Files\7-Zip\7z.exe"
 DOCS = _cfg.get("docs") or detect.docs_folder(GAME)  # Documents\My Games\<game>: INIs, SKSE logs, saves
+GAME_LOCAL = detect.local_folder(GAME)  # %LOCALAPPDATA%\<game>: the game's own plugins.txt (without MO2)
 
 
 _names = detect.profiles(MO2)
@@ -90,7 +94,7 @@ SETUP_KEYS = ("mo2", "mo2_exe", "mo2_instance", "game", "backups")  # what the f
 
 def configured():
     """True once the setup has run and its folders are still there."""
-    return os.path.isfile(CONFIG_FILE) and os.path.isdir(PROFILES) and detect.is_game(GAME)
+    return os.path.isfile(CONFIG_FILE) and detect.is_game(GAME) and (PLAIN or os.path.isdir(PROFILES))
 
 
 def save_config(values):
@@ -102,7 +106,9 @@ def save_config(values):
 
 
 def profiles():
-    """The MO2 profiles there are (folders with a modlist.txt), sorted by name."""
+    """The MO2 profiles there are (folders with a modlist.txt), sorted by name; none without MO2."""
+    if PLAIN:
+        return []
     try:
         names = os.listdir(PROFILES)
     except OSError:
@@ -111,7 +117,18 @@ def profiles():
 
 
 def profile_dir(profile=None):
-    return os.path.join(PROFILES, profile or PROFILE)
+    """The folder with the plugins.txt in play: the MO2 profile's, or without MO2 the game's own."""
+    return GAME_LOCAL if PLAIN else os.path.join(PROFILES, profile or PROFILE)
+
+
+def skse():
+    """True if SKSE is installed in the game folder."""
+    return os.path.isfile(os.path.join(GAME, "skse64_loader.exe"))
+
+
+def game_command():
+    """Without MO2: SKSE's loader if it's there, else the game itself."""
+    return [os.path.join(GAME, "skse64_loader.exe" if skse() else detect.GAME_EXE)]
 
 
 def mo2_command(*args):
@@ -128,7 +145,7 @@ def mo2_ini():
 
 def saves_dir(profile=None):
     """The profile's own saves folder if MO2 keeps one for it, else the game's usual one under Documents."""
-    if detect.local_saves(profile_dir(profile)):
+    if not PLAIN and detect.local_saves(profile_dir(profile)):
         return os.path.join(profile_dir(profile), "saves")
     return os.path.join(DOCS, "Saves")
 
@@ -185,6 +202,15 @@ def write_json(path, obj, indent=1):
 
 
 def enabled_mods(profile=None):
-    """Enabled mods of a profile, highest priority first (modlist.txt order)."""
+    """Enabled mods of a profile, highest priority first (modlist.txt order); none without MO2."""
+    if PLAIN:
+        return []
     with open(os.path.join(profile_dir(profile), "modlist.txt"), encoding="utf-8") as f:
         return [line[1:].strip() for line in f if line.startswith("+")]
+
+
+def data_dirs(profile=None):
+    """Where the game finds loose files, highest priority first: MO2's overwrite folder and the profile's enabled
+    mods, then the game's own Data folder (the only one without MO2)."""
+    mods = [OVERWRITE] + [os.path.join(MODS, m) for m in enabled_mods(profile)] if MO2 else []
+    return mods + [GAME_DATA]

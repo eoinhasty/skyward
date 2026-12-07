@@ -132,6 +132,8 @@ def open_thing(what):
         os.startfile(PRIORITY_FILE)
         return {"ok": True}
     if what == "mo2":
+        if paths.PLAIN:
+            return {"ok": False, "error": "Skyward is set up without Mod Organizer."}
         if paths.is_running("ModOrganizer.exe"):
             return {"ok": False, "error": "Mod Organizer is already open."}
         if "--dry-launch" not in sys.argv:

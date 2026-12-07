@@ -47,7 +47,7 @@ def problems(profile):
 
 
 if __name__ == "__main__":
-    for prof in sys.argv[1:] or paths.profiles():
+    for prof in sys.argv[1:] or paths.profiles() or [paths.PROFILE]:
         lines, n = problems(prof)
         for line in lines:
             print("  " + line)
