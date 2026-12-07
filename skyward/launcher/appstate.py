@@ -28,6 +28,7 @@ state = {
     "game_running": False,
     "errors": [],
     "checks_at": None,
+    "nosave": False,  # no saves yet (a new game): the pages that read a save say so
 }
 lock = threading.Lock()
 cache = {"thumb": None}

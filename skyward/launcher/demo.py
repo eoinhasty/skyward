@@ -535,6 +535,7 @@ def _state():
         "game_running": False,
         "errors": [],
         "checks_at": now.isoformat(),
+        "nosave": False,
         "prewarm": None,
         "has_diary": True,
         "priorities": {

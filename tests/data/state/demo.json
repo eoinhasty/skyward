@@ -5119,6 +5119,7 @@
  "game_running": false,
  "errors": [],
  "checks_at": "2026-03-14T18:30:00",
+ "nosave": false,
  "prewarm": null,
  "has_diary": true,
  "priorities": {

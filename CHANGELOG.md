@@ -11,6 +11,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   game's Data folder. Skyward then reads the game's own plugin list, starts SKSE (or the game itself) from the
   game folder, and leaves out what needs Mod Organizer (profiles, the mod-update check, Open Mod Organizer).
 - Without SKSE installed, Preparations says so instead of waiting for its log.
+- Before your first save, the launcher is ready for a new game: it checks the setup and offers New game, and
+  Progress, Journal, Atlas and Chronicle say they fill in after your first save. Before, nothing loaded.
 
 ### Changed
 - The README says that Skyward isn't affiliated with Bethesda and includes none of the game's files.

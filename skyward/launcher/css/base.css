@@ -761,3 +761,24 @@ h2::after {
 .tip.on {
   opacity: 1;
 }
+
+/* a new game before its first save: the pages that read a save show this note instead */
+.empty-note {
+  display: none;
+}
+body.nosave .empty-note {
+  display: block;
+  max-width: 560px;
+  margin: 18vh auto 0;
+  text-align: center;
+}
+body.nosave .empty-note h2::after {
+  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+}
+body.nosave .empty-note p {
+  color: var(--ink-dim);
+  font-size: 18px;
+}
+body.nosave :is(#page-progress, #page-journal, #page-atlas, #page-chronicle) > :not(.empty-note) {
+  display: none;
+}

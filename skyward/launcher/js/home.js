@@ -1,5 +1,19 @@
 "use strict";
 /* ------------------------------------------------------------------ character, hud, home */
+// A new game before its first save: Home invites a new game; Progress, Journal, Atlas and Chronicle show their
+// .empty-note instead (base.css). Once there is a save, the usual renders fill everything in again.
+function renderNoSave(on) {
+  if (!changed("nosave", on)) return;
+  document.body.classList.toggle("nosave", on);
+  $("#save-eyebrow").textContent = on ? "No saves yet" : "Last saved";
+  if (!on) return;
+  $("#save-location").textContent = "A new journey";
+  $("#save-meta").textContent = "Start a new game: Skyward picks up your character from your first save.";
+  $("#thumb").removeAttribute("src");
+  $("#home-session").textContent = "Your first session appears here once you've played.";
+  $("#home-road").textContent = "Your quests appear here once you've saved.";
+}
+
 function renderCharacter(c) {
   if (!c || !changed("char", c)) return;
   $("#hud-name").textContent = c.name;
@@ -141,7 +155,7 @@ function renderPreflight(pf, busy) {
     badge = $("#nav-prep"),
     home = $("#home-prep");
   btn.classList.toggle("preparing", !c && !S.game_running);
-  $("#play-menu").hidden = !(S.modlist && S.modlist.autoload); // only Start On Save loads a save by itself
+  $("#play-menu").hidden = !(S.modlist && S.modlist.autoload) || !!S.nosave; // only Start On Save loads a save by itself
   if (S.game_running) {
     btn.disabled = true;
     $("#play-label").textContent = "Skyrim is running";
@@ -152,7 +166,7 @@ function renderPreflight(pf, busy) {
     note.textContent = `Checking the setup - ${CHECK_ORDER.filter((x) => done.has(x)).length} of ${CHECK_ORDER.length} done`;
   } else {
     btn.disabled = !!c.FAIL;
-    $("#play-label").textContent = c.FAIL ? "Not ready" : "Continue";
+    $("#play-label").textContent = c.FAIL ? "Not ready" : S.nosave ? "New game" : "Continue";
     note.textContent = c.FAIL
       ? "A check failed - see Preparations."
       : c.WARN

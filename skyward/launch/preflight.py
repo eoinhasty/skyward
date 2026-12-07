@@ -282,8 +282,18 @@ def check_cosaves(fix):
         )
 
 
+def has_saves():
+    """True if the save folder holds at least one save (a new game has none until its first save)."""
+    try:
+        return any(n.lower().endswith(".ess") for n in os.listdir(paths.saves_dir()))
+    except OSError:
+        return False
+
+
 def check_disk():
     for label, path in (("saves", paths.saves_dir()), ("game", paths.GAME)):
+        while not os.path.isdir(path) and os.path.dirname(path) != path:
+            path = os.path.dirname(path)  # a save folder the game hasn't made yet: the drive it will be on
         free = shutil.disk_usage(path).free / 1e9
         report(
             "WARN" if free < 10 else "OK",
@@ -366,30 +376,33 @@ def run(fix=False, updates=False, *, save_context=None, dry=False):
     fix = fix and not dry
     del results[:]
     if save_context is None:
-        s = ess.Save(sr.pick_save(None))
-        lo = skydata.LoadOrder(s)
+        s = ess.Save(sr.pick_save(None)) if has_saves() else None
+        lo = skydata.LoadOrder(s) if s else None
     else:
         s, lo = save_context
-    m = re.search(r"_([0-9A-F]{8})_", os.path.basename(s.path))
-    char = m.group(1) if m else "unknown"  # a save renamed by hand (or by a test tool) has no character id
-    print(
-        "PREFLIGHT - %s, newest save %s (%s played)"
-        % (datetime.datetime.now().strftime("%a %b %d %H:%M"), short(s.path), sr.playtime(s.header["game_time"]))
-    )
-    print()
-    steps = [
-        check_running,
-        check_masters,
-        lambda: check_plugins(s),
-        check_skse,
-        check_crashes,
-        lambda: check_save(s, char),
-        lambda: check_backup(copy=not dry),
-        lambda: check_mods(s, lo),
-        check_overwrite,
-        lambda: check_cosaves(fix),
-        check_disk,
-    ]
+    now = datetime.datetime.now().strftime("%a %b %d %H:%M")
+    if s is None:  # before the first save: only the checks of the setup itself
+        print("PREFLIGHT - %s, no saves yet" % now)
+        print()
+        steps = [check_running, check_masters, check_skse, check_crashes, check_overwrite, check_disk]
+    else:
+        m = re.search(r"_([0-9A-F]{8})_", os.path.basename(s.path))
+        char = m.group(1) if m else "unknown"  # a save renamed by hand (or by a test tool) has no character id
+        print("PREFLIGHT - %s, newest save %s (%s played)" % (now, short(s.path), sr.playtime(s.header["game_time"])))
+        print()
+        steps = [
+            check_running,
+            check_masters,
+            lambda: check_plugins(s),
+            check_skse,
+            check_crashes,
+            lambda: check_save(s, char),
+            lambda: check_backup(copy=not dry),
+            lambda: check_mods(s, lo),
+            check_overwrite,
+            lambda: check_cosaves(fix),
+            check_disk,
+        ]
     if updates:
         steps.append(check_updates)
     for step in steps:

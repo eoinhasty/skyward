@@ -66,6 +66,10 @@ def load_all():
     set_state(busy=True, errors=[], game_running=paths.is_running("SkyrimSE.exe"))
     with lock:
         state["preflight"] = {"running": False, "results": [], "counts": None}
+    if not preflight.has_saves():
+        load_without_a_save(preflight, cfg)
+        return
+    set_state(nosave=False)
     s = step("reading your newest save", lambda: ess.Save(sr.pick_save(None)))
     if s is None:
         set_state(busy=False, stage="done")
@@ -103,6 +107,31 @@ def load_all():
     if cur:
         set_state(journal=step("journal", lambda: build_journal(s, lo, cur, snaps, loc)))
     set_state(atlas=step("atlas", lambda: build_atlas(s, lo, cur, snaps if cur else None, loc)))
+    set_state(busy=False, stage="done")
+
+
+def load_without_a_save(preflight, cfg):
+    """A new game before its first save: the checks of the setup, the mods and the vault; the pages that read a
+    save say there's nothing yet (state "nosave")."""
+    set_state(nosave=True, character=None, progress=None, chronicle=None, journal=None, atlas=None)
+    with lock:
+        state["preflight"]["running"] = True
+    preflight.results = state["preflight"]["results"]
+
+    def run_checks():
+        counts = preflight.run(save_context=(None, None), dry="--dry-launch" in sys.argv)
+        with lock:
+            state["preflight"]["counts"] = counts
+            state["checks_at"] = datetime.datetime.now().isoformat()
+
+    step("preparing (checks)", run_checks)
+    if cfg["check_updates"] and not paths.PLAIN:
+        step("mod updates", check_updates_later)
+    set_state(modlist=step("modlist", build_modlist))
+    with lock:
+        state["preflight"]["running"] = False
+    cache["thumb"] = None
+    set_state(backups=step("backups", build_backups))
     set_state(busy=False, stage="done")
 
 

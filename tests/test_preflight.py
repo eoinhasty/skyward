@@ -47,3 +47,22 @@ def test_a_save_without_a_character_id_in_its_name_still_gets_checked(calls):
     renamed = types.SimpleNamespace(path="auto_test.ess", header={"game_time": "1.00.00"})
     preflight.run(save_context=(renamed, None), dry=True)
     assert calls == {"copy": False, "fix": False}
+
+
+def test_before_the_first_save_only_the_setup_is_checked(calls, monkeypatch):
+    ran = []
+    for name in ("check_plugins", "check_save", "check_mods"):
+        monkeypatch.setattr(preflight, name, lambda *a, n=name: ran.append(n))
+    counts = preflight.run(fix=True, save_context=(None, None))
+    assert counts == {"FAIL": 0, "WARN": 0, "INFO": 0}
+    assert ran == [] and calls == {}  # nothing about a save, nothing copied or deleted
+
+
+def test_a_save_folder_without_saves_has_none(tmp_path, monkeypatch):
+    monkeypatch.setattr(preflight.paths, "saves_dir", lambda *a: str(tmp_path))
+    (tmp_path / "steam_autocloud.vdf").write_text("")
+    assert preflight.has_saves() is False
+    (tmp_path / "Save1.ess").write_bytes(b"")
+    assert preflight.has_saves() is True
+    monkeypatch.setattr(preflight.paths, "saves_dir", lambda *a: str(tmp_path / "missing"))
+    assert preflight.has_saves() is False
