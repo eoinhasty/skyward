@@ -13,14 +13,15 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - Save backups can be turned off, in the setup or in Settings. The Vault's own button still backs up when
   asked, and a restore still keeps your current saves first.
 
-### Fixed
-- Launching uses whichever Mod Organizer executable runs SKSE, whatever it is called (then the game itself),
-  instead of expecting one named "SKSE".
-
 ### Changed
 - No folders fixed to one PC: whatever `paths.json` leaves out is looked for instead. Saves are read from
   the game's own folder under Documents (where Windows really keeps it) when the profile doesn't keep its
   own, and the profile defaults to the first there is when there's no "Default".
+- The Chronicle's "Open the written log" appears only once there is a log, after your first recorded session.
+
+### Fixed
+- Launching uses whichever Mod Organizer executable runs SKSE, whatever it is called (then the game itself),
+  instead of expecting one named "SKSE".
 
 ## 0.3.0 (2026-12-07)
 

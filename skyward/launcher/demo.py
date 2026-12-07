@@ -536,6 +536,7 @@ def _state():
         "errors": [],
         "checks_at": now.isoformat(),
         "prewarm": None,
+        "has_diary": True,
         "priorities": {
             "updated": _iso(now, naive=True)[:10],
             "items": [
