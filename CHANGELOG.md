@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.4.0 (2026-12-07)
+
 ### Added
 - First-run setup: Skyward finds Mod Organizer (portable or a global instance), the game (Steam or GOG),
   the profile and its save folder, and asks you to check them and choose a backup folder. Each folder has
