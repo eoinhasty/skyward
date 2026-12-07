@@ -20,6 +20,7 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   GET  /api/setup      the folders set now and every candidate found (setup.html)
   POST /api/setup/check  {"mo2", "game", "profile", "backups"}: what's wrong with them, the profiles, the save folder
   POST /api/setup      the same, saved to paths.json; the server restarts on the same port
+  POST /api/pick-folder  {"start", "title"}: Windows' folder dialog -> {"path"} (never with --no-window)
   GET  /api/settings   the launcher settings (settings.json next to this file, defaults filled in)
   POST /api/settings   {"key": value, ...} changes some of them; {"reset": true} restores the defaults
 Second start while one runs: just opens another window on the running server.

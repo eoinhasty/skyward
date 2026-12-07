@@ -9,6 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .. import paths
+from ..saves import save_backup
 from . import appstate, demo, desktop, game, loading, restore, setup
 from .appstate import PORT, cache, set_state
 from .server_data import build_backups, log, priorities, shot_image
@@ -105,7 +106,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/running"):  # the resting page's heartbeat: is the game still being watched?
             with appstate.lock:
                 running = appstate.state["game_running"]
-            return self.send_json({"watching": game.watch["on"], "game_running": running})
+            return self.send_json(
+                {"watching": game.watch["on"], "game_running": running, "backup": save_backup.ENABLED}
+            )
         if self.path.startswith("/api/shot"):
             q = parse_qs(urlparse(self.path).query)
             try:
@@ -155,7 +158,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/reload":
             return self.send_json({"ok": loading.start_loading()})
         if p == "/api/backup":
-            copied, pruned = appstate.backup_saves()
+            copied, pruned = appstate.backup_saves(force=True)  # asked for: even with backups off
             set_state(backups=build_backups())
             return self.send_json({"ok": True, "copied": len(copied), "pruned": len(pruned)})
         if p == "/api/restore":
@@ -176,6 +179,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(setup.check(body))
         if p == "/api/setup":
             return self.send_json(setup.apply(body))
+        if p == "/api/pick-folder":
+            return self.send_json(setup.pick_folder(body.get("start"), str(body.get("title") or "Choose a folder")))
         if p == "/api/hide":
             if not game.watch["on"]:
                 desktop.quit_soon()

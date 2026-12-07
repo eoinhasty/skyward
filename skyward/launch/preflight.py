@@ -324,6 +324,8 @@ def update_row():
 
 
 def check_backup(copy=True):
+    if not save_backup.ENABLED:
+        return report("OK", "backup", "save backups are off (Settings)")
     copied, pruned = save_backup.backup() if copy else ([], [])
     n, size, newest = save_backup.summary()
     report(

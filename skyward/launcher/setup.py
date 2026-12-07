@@ -14,7 +14,7 @@ import traceback
 from .. import detect, paths
 from . import appstate, desktop, game
 from .server_data import log
-from .settings import SETTINGS_FILE
+from .settings import SETTINGS_FILE, load_settings
 
 ON = "--setup" in sys.argv  # server.py sets it when the folders aren't set up yet
 STARTED = time.time()  # the page waits for a newer server after saving
@@ -23,15 +23,44 @@ _found = []  # Mod Organizer instances found by the last info(): their exe and i
 
 def info():
     """The folders set now (or the best found), every candidate found, and the default backup folder."""
+    cfg = load_settings()
     current = {k: v for k, v in paths._config().items() if k in paths.SETUP_KEYS}
-    current.setdefault("profile", paths.PROFILE)
+    current["profile"] = cfg["profile"]
     s = detect.suggest(current)
     _found[:] = s.pop("instances")
-    s["backups"] = paths.BACKUPS
-    s["setup"] = ON
-    s["started"] = STARTED
-    s["configured"] = paths.configured()
+    s.update(backups=paths.BACKUPS, backup=cfg["backup"], setup=ON, started=STARTED, configured=paths.configured())
     return s
+
+
+_picking = threading.Lock()
+
+
+def pick_folder(start="", title="Choose a folder"):
+    """Windows' own folder dialog, in front of the launcher -> {"ok", "path"}; path is None if cancelled. Never in
+    a run without a window (tests, headless): no dialog may appear on the screen there."""
+    if "--no-window" in sys.argv:
+        return {"ok": False, "error": "No folder dialog without a window."}
+    if not _picking.acquire(blocking=False):
+        return {"ok": False, "error": "A folder dialog is already open."}
+    try:
+        import tkinter
+        from tkinter import filedialog
+
+        start = str(start or "")
+        while start and not os.path.isdir(start) and os.path.dirname(start) != start:
+            start = os.path.dirname(start)  # the nearest folder that exists
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        try:
+            path = filedialog.askdirectory(
+                parent=root, initialdir=start or os.path.expanduser("~"), title=title, mustexist=True
+            )
+        finally:
+            root.destroy()
+        return {"ok": True, "path": os.path.normpath(path) if path else None}
+    finally:
+        _picking.release()
 
 
 def _resolve_mo2(folder):
@@ -70,7 +99,10 @@ def check(body):
         errors["game"] = "SkyrimSE.exe isn't in this folder." if game_in else "Choose the game folder."
     profile = next((p for p in (body.get("profile"), "Default") if p in names), names[0] if names else None)
     saves = detect.saves_folder(mo2, profile, game_in if not errors.get("game") else None) if profile else None
-    if not backups or not os.path.isabs(backups):
+    backup = body.get("backup", True) is not False
+    if not backup:
+        pass  # no backups: the folder isn't needed
+    elif not backups or not os.path.isabs(backups):
         errors["backups"] = "Choose a full folder path for the backups."
     elif not os.path.isdir(os.path.splitdrive(backups)[0] + "\\"):
         errors["backups"] = "That drive isn't there."
@@ -86,6 +118,7 @@ def check(body):
         "profiles": names,
         "profile": profile,
         "saves": saves,
+        "backup": backup,
         "backups": os.path.normpath(backups) if backups else None,
     }
 
@@ -99,9 +132,10 @@ def apply(body):
         return c
     if "--dry-launch" in sys.argv:
         return dict(c, dry=True)
-    paths.save_config({k: c[k] for k in ("mo2", "mo2_exe", "mo2_instance", "game", "backups")})
+    paths.save_config({k: c[k] for k in ("mo2", "mo2_exe", "mo2_instance", "game", "backups") if c[k] is not None})
     saved = paths.read_json(SETTINGS_FILE, {})
-    paths.write_json(SETTINGS_FILE, dict(saved if isinstance(saved, dict) else {}, profile=c["profile"]), indent=2)
+    saved = dict(saved if isinstance(saved, dict) else {}, profile=c["profile"], backup=c["backup"])
+    paths.write_json(SETTINGS_FILE, saved, indent=2)
     log("setup saved: restarting")
     restart_soon()
     return dict(c, restarting=True)

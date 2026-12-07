@@ -51,11 +51,12 @@ def step(name, fn):
         return None
 
 
-def backup_saves():
-    """Copy new saves to the vault -> (copied, pruned). A test run (--dry-launch) never writes to the vault."""
+def backup_saves(force=False):
+    """Copy new saves to the vault -> (copied, pruned). A test run (--dry-launch) never writes to the vault.
+    force: even with backups turned off in Settings (the Vault's button, and before a restore)."""
     if "--dry-launch" in sys.argv:
         return [], []
-    return save_backup.backup()
+    return save_backup.backup(force=force)
 
 
 def snapshot():

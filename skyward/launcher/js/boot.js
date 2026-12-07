@@ -23,7 +23,7 @@ async function poll() {
     : S.busy
       ? S.stage.charAt(0).toUpperCase() + S.stage.slice(1) + "..."
       : S.watching
-        ? "Watching your game · saves backed up as you play"
+        ? "Watching your game" + (CFG.backup ? " · saves backed up as you play" : "")
         : `Ready · ${S.game_running ? "Skyrim is running" : warming ? "you can play, files still warming" : "all loaded"}`;
   renderAtlas(S.atlas);
   renderWarm(S.prewarm);

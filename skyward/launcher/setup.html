@@ -87,6 +87,28 @@ button {
 button:hover:not(:disabled) { border-color: #d8cfbd; }
 button:disabled { opacity: 0.45; cursor: default; }
 #status { color: #9a9384; font-size: 14px; }
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row input { flex: 1; }
+.browse {
+  padding: 6px 14px;
+  font-size: 12px;
+}
+label.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 28px;
+  cursor: pointer;
+}
+label.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #b9ad92;
+}
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -97,13 +119,19 @@ button:disabled { opacity: 0.45; cursor: default; }
 
   <form id="form" autocomplete="off" hidden>
     <label for="mo2">Mod Organizer folder</label>
-    <input id="mo2" list="mo2-found" spellcheck="false">
+    <div class="row">
+      <input id="mo2" list="mo2-found" spellcheck="false">
+      <button type="button" class="browse" data-for="mo2" data-title="The Mod Organizer folder">Browse</button>
+    </div>
     <datalist id="mo2-found"></datalist>
     <div class="hint">The folder with its profiles and mods.</div>
     <div class="err" id="mo2-err"></div>
 
     <label for="game">Game folder</label>
-    <input id="game" list="game-found" spellcheck="false">
+    <div class="row">
+      <input id="game" list="game-found" spellcheck="false">
+      <button type="button" class="browse" data-for="game" data-title="The game folder (with SkyrimSE.exe)">Browse</button>
+    </div>
     <datalist id="game-found"></datalist>
     <div class="hint">The folder with SkyrimSE.exe.</div>
     <div class="err" id="game-err"></div>
@@ -114,12 +142,20 @@ button:disabled { opacity: 0.45; cursor: default; }
 
     <label>Saves</label>
     <div class="value" id="saves">-</div>
-    <div class="hint">Read from here and backed up as you play.</div>
+    <div class="hint">Where the game writes your saves: Skyward reads your newest one from here.</div>
 
-    <label for="backups">Backup folder</label>
-    <input id="backups" spellcheck="false">
-    <div class="hint">A copy of every save goes here. Another drive keeps them safe if this one fails.</div>
-    <div class="err" id="backups-err"></div>
+    <label class="check"><input type="checkbox" id="backup"> Back up my saves</label>
+    <div class="hint">The game itself keeps only a few autosaves and quicksaves, overwriting the oldest. With this on,
+      Skyward copies every new save as you play, so a broken save is never the end of a run. Settings can turn it off.</div>
+    <div id="backups-box">
+      <label for="backups">Backup folder</label>
+      <div class="row">
+        <input id="backups" spellcheck="false">
+        <button type="button" class="browse" data-for="backups" data-title="The folder for save backups">Browse</button>
+      </div>
+      <div class="hint">Another drive keeps them safe if this one fails.</div>
+      <div class="err" id="backups-err"></div>
+    </div>
 
     <div class="actions">
       <button type="submit" id="save">Save and continue</button>
@@ -135,8 +171,10 @@ const FIELDS = ["mo2", "game", "backups"];
 let started = 0, timer = 0, seq = 0;
 
 const values = () => ({
-  mo2: $("mo2").value, game: $("game").value, profile: $("profile").value, backups: $("backups").value,
+  mo2: $("mo2").value, game: $("game").value, profile: $("profile").value,
+  backup: $("backup").checked, backups: $("backups").value,
 });
+const showBackups = () => ($("backups-box").hidden = !$("backup").checked);
 
 async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -173,6 +211,8 @@ async function start() {
   $("mo2").value = s.mo2 || "";
   $("game").value = s.game || "";
   $("backups").value = s.backups || "";
+  $("backup").checked = s.backup !== false;
+  showBackups();
   fillList("mo2-found", s.found.mo2);
   fillList("game-found", s.found.game);
   if (s.profile) show({ profiles: s.profiles, profile: s.profile, saves: s.saves, ok: false });
@@ -201,6 +241,27 @@ async function waitForRestart() {
 
 for (const f of FIELDS) $(f).addEventListener("input", soon);
 $("profile").addEventListener("change", check);
+$("backup").addEventListener("change", () => {
+  showBackups();
+  check();
+});
+for (const b of document.querySelectorAll(".browse")) {
+  b.onclick = async () => {
+    const field = $(b.dataset.for);
+    b.disabled = true;
+    try {
+      const r = await post("/api/pick-folder", { start: field.value, title: b.dataset.title });
+      if (r.path) {
+        field.value = r.path;
+        check();
+      } else if (r.error) {
+        $("status").textContent = r.error;
+      }
+    } finally {
+      b.disabled = false;
+    }
+  };
+}
 $("cancel").onclick = () => location.replace("/#settings");
 $("form").onsubmit = async (e) => {
   e.preventDefault();

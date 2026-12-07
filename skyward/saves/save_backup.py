@@ -1,11 +1,12 @@
-r"""Back up the playthrough's saves to D:, so a corrupted save or a mod that breaks it is never the end of the run.
+r"""Back up the playthrough's saves (ideally to another drive), so a corrupted save or a mod that breaks it is never
+the end of the run. The launcher's settings can turn it off (ENABLED).
 
 Run:  python -m skyward.saves.save_backup [--profile Default] [--list]
 Copies every .ess save (with its .skse co-save) not yet backed up to the backup folder (paths.BACKUPS)\<profile>\.
 Save names carry a timestamp, so autosaves and quicksaves the game later overwrites are kept as separate files.
 Files changed in the last 15 s are skipped (the game may still be writing them).
 Pruning: everything from the last KEEP_DAYS days stays; older days keep only their last save.
-Restore: copy the .ess and its .skse from the backup folder back into MO2\profiles\<profile>\saves (game closed),
+Restore: copy the .ess and its .skse from the backup folder back into the save folder (game closed),
 then load it from the in-game menu. The launcher and preflight.py run the backup automatically."""
 
 import datetime
@@ -20,6 +21,7 @@ from ..paths import BACKUPS, saves_dir
 ROOT = BACKUPS
 KEEP_DAYS = 14
 SETTLE = 15  # seconds
+ENABLED = True  # the launcher's "Back up saves" setting
 
 
 def dest_dir(profile=None):
@@ -27,8 +29,11 @@ def dest_dir(profile=None):
     return os.path.join(ROOT, profile or paths.PROFILE)
 
 
-def backup(profile=None):
-    """Copy new saves. -> (copied save names, pruned save names)."""
+def backup(profile=None, force=False):
+    """Copy new saves. -> (copied save names, pruned save names); nothing when backups are turned off, unless
+    forced (the Vault's button, and before a restore)."""
+    if not ENABLED and not force:
+        return [], []
     src, dst = saves_dir(profile), dest_dir(profile)
     os.makedirs(dst, exist_ok=True)
     now, copied = time.time(), []

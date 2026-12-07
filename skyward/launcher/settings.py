@@ -23,6 +23,7 @@ DEFAULTS = {
     "warn_gate": True,
     "close_after_launch": True,  # launching
     "check_updates": True,
+    "backup": True,
     "keep_days": 14,  # checks and the vault
     "watch": True,
     "recap": True,  # while you play
@@ -73,6 +74,7 @@ def save_settings(changes, reset=False):
 
 def apply_settings(cfg):
     save_backup.KEEP_DAYS = cfg["keep_days"]
+    save_backup.ENABLED = cfg["backup"]
     if cfg["profile"] != paths.PROFILE:  # another profile: other mods, so forget what was read from the last one
         paths.PROFILE = cfg["profile"]
         skydata.forget()

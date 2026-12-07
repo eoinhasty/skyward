@@ -64,7 +64,9 @@ def launch(force, menu=False):
     elif start_on_save.restore():
         log("Start On Save put back (left from an earlier main-menu launch)")
     subprocess.Popen(
-        paths.mo2_command("moshortcut://%s:SKSE" % paths.MO2_INSTANCE),
+        paths.mo2_command(
+            "moshortcut://%s:%s" % (paths.MO2_INSTANCE, detect.launch_shortcut(detect.read_ini(paths.mo2_ini())))
+        ),
         cwd=os.path.dirname(paths.MO2_EXE),
         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
     )

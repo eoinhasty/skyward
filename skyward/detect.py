@@ -115,6 +115,19 @@ def mo2_instance(folder, exe=None, name=""):
     }
 
 
+def launch_shortcut(ini):
+    """The title of the Mod Organizer executable that starts the game: the one running SKSE's loader, else the
+    game itself, else "SKSE". ini is read_ini() of ModOrganizer.ini; players name these entries as they like."""
+    exes = ini.get("customexecutables", {})
+    titles = {k.split("\\")[0]: v for k, v in exes.items() if k.endswith("\\title")}
+    binaries = {k.split("\\")[0]: v.replace("/", "\\").lower() for k, v in exes.items() if k.endswith("\\binary")}
+    for name in ("skse64_loader.exe", GAME_EXE.lower()):
+        for n in sorted(binaries, key=lambda s: int(s) if s.isdigit() else 0):
+            if binaries[n].endswith("\\" + name) and titles.get(n):
+                return titles[n]
+    return "SKSE"
+
+
 def installed_mo2_exe():
     """ModOrganizer.exe of an installed (not portable) Mod Organizer: where its download handler is
     registered, or the usual install folders."""

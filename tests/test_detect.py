@@ -200,3 +200,57 @@ def test_setup_in_a_test_run_writes_nothing(pc, monkeypatch):
     body = {"mo2": make_mo2(tmp / "MO2"), "game": make_game(tmp / "Skyrim"), "backups": str(tmp / "vault")}
 
     assert setup.apply(body)["dry"] is True
+
+
+def test_setup_without_backups_needs_no_backup_folder(pc):
+    from skyward.launcher import setup
+
+    tmp, _ = pc
+    c = setup.check({"mo2": make_mo2(tmp / "MO2"), "game": make_game(tmp / "Skyrim"), "backup": False, "backups": ""})
+
+    assert c["ok"] is True, c["errors"]
+    assert c["backup"] is False
+
+
+def test_the_folder_dialog_never_opens_without_a_window(monkeypatch):
+    from skyward.launcher import setup
+
+    monkeypatch.setattr("sys.argv", ["x", "--no-window", "--dry-launch"])
+
+    assert setup.pick_folder("C:\\")["ok"] is False
+
+
+# ------------------------------------------------------------------ launching through MO2
+def test_launch_uses_the_entry_that_runs_skse_whatever_its_name():
+    ini = {
+        "customexecutables": {
+            "1\\title": "Play",
+            "1\\binary": "C:/Games/Skyrim/SkyrimSE.exe",
+            "2\\title": "Skyrim (script extender)",
+            "2\\binary": "C:/Games/Skyrim/skse64_loader.exe",
+        }
+    }
+
+    assert detect.launch_shortcut(ini) == "Skyrim (script extender)"
+
+
+def test_launch_falls_back_to_the_game_then_to_skse():
+    game_only = {"customexecutables": {"1\\title": "Play", "1\\binary": "C:/Games/Skyrim/SkyrimSE.exe"}}
+
+    assert detect.launch_shortcut(game_only) == "Play"
+    assert detect.launch_shortcut({}) == "SKSE"
+
+
+# ------------------------------------------------------------------ backups off
+def test_backups_turned_off_copy_nothing_unless_asked(save_dirs, monkeypatch):
+    from conftest import write_save
+
+    from skyward.saves import save_backup
+
+    saves, vault = save_dirs
+    write_save(saves, "Save1.ess")
+    monkeypatch.setattr(save_backup, "ENABLED", False)
+
+    assert save_backup.backup() == ([], [])
+    assert save_backup.backup(force=True)[0]
+    assert (vault / paths.PROFILE / "Save1.ess").exists()
