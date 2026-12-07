@@ -522,3 +522,7 @@ def test_a_restart_gets_the_port_back_once_the_old_server_has_gone(monkeypatch):
     first.shutdown()
     first.server_close()
     api.Server(("127.0.0.1", port), api.Handler).server_close()
+
+
+def test_a_test_run_keeps_its_own_log():
+    assert os.path.basename(server_data.LOG) == "launcher.dry.log"  # conftest runs these as --dry-launch

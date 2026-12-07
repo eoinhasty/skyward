@@ -12,6 +12,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - The menu sounds are levelled by how loud they sound, not by their loudest peak, when they're built: the
   quest hover can be heard now, and Continue no longer booms over everything. Build them again to hear it
   (`python -m skyward.launcher.build_assets`).
+- A test run (`--dry-launch`, the self-test, the unit tests) writes to its own `launcher.dry.log`, as it keeps
+  its own settings; `launcher.log` holds only your launcher's.
 
 ### Fixed
 - The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy
