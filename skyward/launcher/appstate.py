@@ -29,6 +29,7 @@ state = {
     "errors": [],
     "checks_at": None,
     "nosave": False,  # no saves yet (a new game): the pages that read a save say so
+    "app_update": None,  # a newer Skyward on GitHub: {"version", "url"} (app_update.py)
 }
 lock = threading.Lock()
 cache = {"thumb": None}

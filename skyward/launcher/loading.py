@@ -13,7 +13,7 @@ from ..launch import start_on_save
 from ..saves import ess, perk_trees, save_atlas, save_plan, skydata
 from ..saves import save_changes as sc
 from ..saves import save_report as sr
-from . import demo
+from . import app_update, demo
 from .appstate import cache, lock, set_state, state, step
 from .server_data import (
     build_backups,
@@ -63,6 +63,7 @@ def load_all():
 
     cfg = load_settings()
     apply_settings(cfg)  # first: the profile decides which saves are read
+    step("skyward updates", lambda: app_update.check_later(cfg["app_updates"]))
     set_state(busy=True, errors=[], game_running=paths.is_running("SkyrimSE.exe"))
     with lock:
         state["preflight"] = {"running": False, "results": [], "counts": None}

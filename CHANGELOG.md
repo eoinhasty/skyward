@@ -13,6 +13,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - Without SKSE installed, Preparations says so instead of waiting for its log.
 - Before your first save, the launcher is ready for a new game: it checks the setup and offers New game, and
   Progress, Journal, Atlas and Chronicle say they fill in after your first save. Before, nothing loaded.
+- Settings → About: the version, the licence and where the art comes from.
+- When a newer Skyward is out on GitHub, a line under the menu says so and opens its page. It asks once a day;
+  Settings → "Look for Skyward updates" turns it off.
 
 ### Changed
 - The README says that Skyward isn't affiliated with Bethesda and includes none of the game's files.

@@ -184,6 +184,16 @@ if (location.hash.includes("tree-test")) {
     }
   }, 500);
 } // test: open a big perk tree (#...tree-test3 = the 4th)
+if (location.hash.includes("about-test")) setTimeout(() => $("#settings-about").click(), 3000); // test: open About
+if (location.hash.includes("update-test"))
+  // test: a made-up newer version, its notice and what it opens
+  setTimeout(() => {
+    const real = renderAppUpdate,
+      fake = { version: "9.9.9", url: "https://github.com/" };
+    renderAppUpdate = () => real(fake); // the polls would hide it again
+    renderAppUpdate();
+    $("#app-update").click();
+  }, 3000);
 if (location.hash.includes("lb-test")) setTimeout(() => $(".snaps img")?.click(), 4000); // test: open the picture viewer
 {
   const t = decodeURIComponent(location.hash).match(/atlas\/(hold|f)=([^/]+)/); // test: #atlas/hold=The Rift, #atlas/f=open

@@ -65,6 +65,12 @@ const SETTINGS_UI = [
         "Ask Nexus once a day which mods have newer versions. Runs in the background; shown in Preparations.",
       ],
       [
+        "app_updates",
+        "Look for Skyward updates",
+        "toggle",
+        "Ask GitHub once a day whether a newer Skyward is out, and say so under the menu.",
+      ],
+      [
         "backup",
         "Back up saves",
         "toggle",
@@ -235,6 +241,23 @@ $("#settings-reset").onclick = async () => {
     applySettings();
   }
 };
+onClick("#settings-about", () => {
+  const m = CFG_META || {};
+  overlay(
+    "Skyward" + (m.version ? " " + m.version : ""),
+    `<div class="about">
+      <p>A launcher and save companion for Skyrim Special Edition.</p>
+      <p>Released under the MIT License. The art, sound and fonts it shows are built on this PC from your own copy
+        of the game; none of them come with Skyward. The Cinzel font is used under the SIL Open Font License.</p>
+      <p class="small">Skyward is a fan-made tool, not affiliated with or endorsed by Bethesda Softworks or ZeniMax
+        Media. The Elder Scrolls, Skyrim and their logos are trademarks of ZeniMax Media Inc.</p>
+    </div>`,
+    [
+      ...(m.project ? [["Project page", () => api("/api/open", { what: "project" })]] : []),
+      ["Close", hideOverlay, true],
+    ],
+  );
+});
 $("#settings-folders").onclick = () => {
   sfx("ok", 0.45);
   location.href = "/setup.html"; // the first-run setup page; saving there restarts the launcher
