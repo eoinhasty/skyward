@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Changed
+- The README says that Skyward isn't affiliated with Bethesda and includes none of the game's files.
+
 ## 0.4.0 (2026-12-07)
 
 ### Added
