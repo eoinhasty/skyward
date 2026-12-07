@@ -13,6 +13,7 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/ping       heartbeat; the server exits ~8 s after the window stops pinging
   POST /api/quit       close the window and the server
   POST /api/hide       close the window but keep watching the game (after a launch)
+  GET  /api/running    {"watching", "game_running"}: the resting page's heartbeat while the game runs
   GET  /api/shot?n=NAME&w=PX   one of your screenshots, scaled (thumbnails cached in saves_report/thumbs)
   GET  /api/settings   the launcher settings (settings.json next to this file, defaults filled in)
   POST /api/settings   {"key": value, ...} changes some of them; {"reset": true} restores the defaults

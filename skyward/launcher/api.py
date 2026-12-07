@@ -102,6 +102,10 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 snap["priorities"] = None
             return self.send_json(snap)
+        if self.path.startswith("/api/running"):  # the resting page's heartbeat: is the game still being watched?
+            with appstate.lock:
+                running = appstate.state["game_running"]
+            return self.send_json({"watching": game.watch["on"], "game_running": running})
         if self.path.startswith("/api/shot"):
             q = parse_qs(urlparse(self.path).query)
             try:

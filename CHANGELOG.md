@@ -16,6 +16,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - The launcher is lighter while its window is minimised or hidden: the smoke and other animations hold still,
   the backdrop stays put and it checks for news less often, catching up as soon as it is shown again.
 - The Atlas map (over a megabyte) loads the first time the Atlas opens, not at start-up.
+- With Close after launch off, the launcher now rests behind the game on a small "Skyrim is running" page
+  instead of the full one, and comes back by itself, with the recap, when the game closes. Saves are still
+  backed up as you play.
 
 ## 0.2.0 (2026-12-06)
 

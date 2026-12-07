@@ -256,6 +256,29 @@ def test_a_failing_route_is_logged_and_answered(log_file, monkeypatch):
     assert "POST /api/backup failed" in log_file.read_text()
 
 
+def test_the_resting_page_learns_when_the_game_has_closed(monkeypatch):
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def running():
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/running" % port, timeout=5) as r:
+            return json.load(r)
+
+    try:
+        monkeypatch.setitem(game.watch, "on", True)
+        assert running()["watching"] is True
+        monkeypatch.setitem(game.watch, "on", False)
+        monkeypatch.setitem(appstate.state, "game_running", False)
+        assert running() == {"watching": False, "game_running": False}
+        with urllib.request.urlopen("http://127.0.0.1:%d/resting.html" % port, timeout=5) as r:
+            assert b"/api/running" in r.read()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_warnings_from_the_save_tools_reach_the_log(log_file):
     handler = server_data.LogHandler()
     logger = logging.getLogger("skyward.saves.skydata")
