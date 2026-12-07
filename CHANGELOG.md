@@ -10,6 +10,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy
   starting up, Windows turned some of the page's files away. The launcher takes them all now, and a page that
   still misses one loads again by itself.
+- Starting Skyward while it is already open brings its window to the front (restored if minimised) instead of
+  starting a second launcher with a second window. Windows let both use the same port, so requests could also
+  go to the wrong one.
 
 ## 0.5.2 (2026-12-07)
 

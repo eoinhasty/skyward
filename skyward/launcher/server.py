@@ -15,6 +15,7 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/ping       heartbeat; the server exits ~8 s after the window stops pinging
   POST /api/quit       close the window and the server
   POST /api/hide       close the window but keep watching the game (after a launch)
+  POST /api/show       a second start: bring the window to the front, or open it if there is none
   GET  /api/running    {"watching", "game_running"}: the resting page's heartbeat while the game runs
   GET  /api/shot?n=NAME&w=PX   one of your screenshots, scaled (thumbnails cached in %LOCALAPPDATA%\Skyward\thumbs)
   GET  /api/setup      the folders set now and every candidate found (setup.html)
@@ -23,7 +24,7 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/pick-folder  {"start", "title"}: Windows' folder dialog -> {"path"} (never with --no-window)
   GET  /api/settings   the launcher settings (settings.json next to this file, defaults filled in)
   POST /api/settings   {"key": value, ...} changes some of them; {"reset": true} restores the defaults
-Second start while one runs: just opens another window on the running server.
+Second start while one runs: brings its window to the front (one window, never two).
 
 This file only starts things. appstate.py holds the shared state, settings.py the settings, loading.py reads
 everything, game.py launches and watches the game, restore.py restores from the vault, desktop.py is the
@@ -69,9 +70,9 @@ def bind():
 def main():
     url = "http://127.0.0.1:%d/" % PORT
     server = bind()
-    if server is None:  # already running: just open another window on it (never when asked for no window)
+    if server is None:  # already running: bring its window forward (never when asked for no window)
         if "--no-window" not in sys.argv and "--reopened" not in sys.argv:
-            desktop.open_window(url)
+            show_running(url)
         return
     setup.ON = setup.ON or (not demo.ON and not paths.configured())
     if "--dry-launch" not in sys.argv:  # a test run never moves the player's files
@@ -132,6 +133,24 @@ def main():
     if "--no-window" not in sys.argv:
         start_window(url)
     server.serve_forever()
+
+
+def show_running(url):
+    """Ask the launcher already running to show its one window. This start came from the player, so it may hand
+    over the right to come to the front. A launcher too old to know the request gets a window opened on it."""
+    import ctypes
+    import json
+    import urllib.request
+
+    ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
+    try:
+        req = urllib.request.Request(url + "api/show", data=b"{}", method="POST")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if json.load(r).get("shown"):
+                return
+    except (OSError, ValueError):
+        pass
+    desktop.open_window(url)
 
 
 def start_window(url):

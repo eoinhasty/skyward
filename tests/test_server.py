@@ -15,7 +15,7 @@ import pytest
 from conftest import ess_bytes, write_save
 
 from skyward import paths
-from skyward.launcher import api, appstate, game, loading, restore, server_data, settings
+from skyward.launcher import api, appstate, desktop, game, loading, restore, server_data, settings
 
 
 # ------------------------------------------------------------------ settings
@@ -444,3 +444,81 @@ def test_a_busy_server_still_takes_every_file_of_the_page():
             s.close()
         srv.server_close()
     assert len(socks) == 40
+
+
+class FakeEdge:
+    pid = 4242
+
+    def __init__(self, alive=True):
+        self.alive = alive
+
+    def poll(self):
+        return None if self.alive else 0
+
+
+@pytest.fixture
+def no_real_windows(monkeypatch):
+    """Record what show_window would open, without touching the desktop."""
+    opened = []
+    monkeypatch.setattr(desktop, "open_window", lambda url: opened.append(url) or FakeEdge())
+    monkeypatch.setattr(desktop, "find_window", lambda pid: None)
+    monkeypatch.setattr(desktop, "edge_proc", [None])
+    return opened
+
+
+def test_a_second_start_opens_a_window_only_when_there_is_none(no_real_windows, monkeypatch):
+    opened = no_real_windows
+    monkeypatch.setattr(sys, "argv", ["server"])
+    assert desktop.show_window("http://127.0.0.1:1/") is True
+    assert opened == ["http://127.0.0.1:1/"]
+    assert isinstance(desktop.edge_proc[0], FakeEdge)  # now ours: the next start brings it forward
+
+
+def test_a_second_start_never_opens_a_window_on_a_test_server(no_real_windows, monkeypatch):
+    opened = no_real_windows
+    monkeypatch.setattr(sys, "argv", ["server", "--no-window"])
+    assert desktop.show_window("http://127.0.0.1:1/") is False
+    assert opened == []
+
+
+def test_the_show_route_answers_whether_there_is_a_window(no_real_windows, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["server", "--no-window"])
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/show" % port, data=b"{}")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            answer = json.load(r)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert answer == {"ok": True, "shown": False}
+
+
+def test_finding_a_window_reads_the_desktop_without_changing_it():
+    assert desktop.find_window(os.getpid()) is None  # the tests have no window of their own
+
+
+def test_a_second_launcher_cannot_take_the_same_port():
+    """How a second start knows one is running: binding fails. Windows lets SO_REUSEADDR sockets share a port."""
+    first = api.Server(("127.0.0.1", 0), api.Handler)
+    port = first.server_address[1]
+    try:
+        with pytest.raises(OSError):
+            api.Server(("127.0.0.1", port), api.Handler).server_close()
+    finally:
+        first.server_close()
+
+
+def test_a_restart_gets_the_port_back_once_the_old_server_has_gone(monkeypatch):
+    """The setup's restart: the new server binds as soon as the old one, which has just served the page, closes."""
+    first = api.Server(("127.0.0.1", 0), api.Handler)
+    port = first.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=first.serve_forever, daemon=True).start()
+    urllib.request.urlopen("http://127.0.0.1:%d/api/running" % port, timeout=5).read()
+    first.shutdown()
+    first.server_close()
+    api.Server(("127.0.0.1", port), api.Handler).server_close()
