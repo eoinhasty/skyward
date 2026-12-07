@@ -21,6 +21,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - Files in Mod Organizer's overwrite folder now win over every mod, as they do in the game; before, the save
   tools looked there after the mods.
 - A save with no real save time no longer stops the Chronicle from loading.
+- The window's icon keeps the emblem's shape; Windows used to stretch it sideways on the taskbar.
 
 ## 0.4.0 (2026-12-07)
 

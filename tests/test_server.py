@@ -1,5 +1,6 @@
 """The launcher server's logic: settings validation, the update row, restoring from the vault and the vault list."""
 
+import io
 import json
 import logging
 import os
@@ -351,6 +352,10 @@ def test_built_art_is_served_from_the_local_folder(tmp_path, monkeypatch):
         assert get("/assets/bg/bg0.jpg") == b"built"
         assert get("/assets/fonts/Cinzel.ttf")[:4] == b"\x00\x01\x00\x00"  # part of the code, served from it
         assert get("/assets/emblem.png")[:4] == b"\x89PNG"  # none built: a plain one
+        from PIL import Image
+
+        icon = Image.open(io.BytesIO(get("/icon.png")))
+        assert icon.size == (256, 256)  # square, so Windows doesn't stretch it
         with pytest.raises(urllib.error.HTTPError):
             get("/assets/bg/bg1.jpg")
     finally:
