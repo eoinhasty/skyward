@@ -39,6 +39,9 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 - Skyrim Special Edition (Steam or GOG). Mod Organizer 2 (a portable or a global instance) and SKSE are
   optional: without Mod Organizer, Skyward reads the game's own plugin list and starts SKSE, or the game
   itself, from the game folder. Mod updates on Nexus are checked only with Mod Organizer.
+- For the Atlas: terrain LOD generated with xLODGen (the map is drawn from it), and
+  [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) for the map icons (without it, plain
+  diamonds mark the places). Without terrain LOD the Atlas says so instead.
 
 ## Setup
 
