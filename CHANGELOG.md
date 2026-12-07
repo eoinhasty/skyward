@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 ### Added
 - `python -m skyward.saves.ess_dump SAVE.ess`: everything the save reader takes from a save, as JSON.
 - Tests on made-up saves (all three compressions, an older format), stored with what the reader must make of
