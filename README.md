@@ -46,7 +46,7 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
    python -m skyward.launcher.build_assets
    ```
 
-   Skyward includes no game files. This step takes the fonts, sounds, map and backdrops from your own
+   Skyward includes no game files. This step takes the fonts, sounds, map, backdrops and emblem from your own
    install, and they stay on your PC, in `%LOCALAPPDATA%\Skyward\assets`.
 3. Start it from this folder:
 

@@ -265,6 +265,44 @@ def main():
     backgrounds()
     world_map()
     map_markers()
+    emblem()
+
+
+LOGO = ("meshes\\interface\\logo\\logo.nif", "meshes\\interface\\logo\\logo01ae.nif")  # the main menu's 3D logo
+EMBLEM_INK = (233, 229, 218)  # the page's parchment white
+
+
+def game_file(rel):
+    """A file's bytes from the archives or loose files the game would load, or None."""
+    for bsa in skydata.bsas():
+        if rel in bsa.files:
+            return bsa.read(rel)
+    loose = skydata.find(rel.replace("\\", "/"))
+    if loose:
+        with open(loose, "rb") as f:
+            return f.read()
+    return None
+
+
+def emblem(height=512):
+    """The dragon emblem: the main menu's 3D logo seen from the front, in one flat colour -> assets/emblem.png."""
+    from . import nif_shapes
+
+    for rel in LOGO:
+        data = game_file(rel)
+        if data is None:
+            continue
+        try:
+            tris = nif_shapes.triangles(data)
+        except (ValueError, struct.error) as e:
+            print("emblem  %s: %s" % (rel, e))
+            continue
+        if tris:
+            os.makedirs(ASSETS, exist_ok=True)
+            nif_shapes.front_view(tris, height, EMBLEM_INK).save(os.path.join(ASSETS, "emblem.png"))
+            print("emblem  %d triangles -> emblem.png" % len(tris))
+            return
+    print("emblem  no logo model found (a plain emblem is drawn instead)")
 
 
 PEAK = {"focus": -12.0, "skills_focus": -10.0, "quest_focus": -10.0, "prevnext": -9.0}  # soft ticks; default -4 dBFS
@@ -595,13 +633,7 @@ def map_markers():
 
     data = None
     for rel in MARKER_ART:
-        for bsa in skydata.bsas():
-            if rel in bsa.files:
-                data = bsa.read(rel)
-                break
-        if data is None:
-            loose = skydata.find(rel.replace("\\", "/"))
-            data = open(loose, "rb").read() if loose else None
+        data = game_file(rel)
         if data is not None:
             swf = swf_shapes.Swf(data)
             if "Cave" in swf.exports:
@@ -637,5 +669,7 @@ if __name__ == "__main__":
     if "map" in _sys.argv[1:]:
         world_map()
         map_markers()
+    elif "emblem" in _sys.argv[1:]:
+        emblem()
     else:
         main()

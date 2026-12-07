@@ -104,6 +104,13 @@ def main():
             build_assets.map_markers()
         except Exception:
             log("map build failed: " + traceback.format_exc())
+    elif not os.path.exists(os.path.join(paths.ASSETS, "emblem.png")):
+        try:  # the emblem came later still
+            from . import build_assets
+
+            build_assets.emblem()
+        except Exception:
+            log("emblem build failed: " + traceback.format_exc())
     if "--dry-launch" not in sys.argv and not paths.is_running("SkyrimSE.exe"):
         from ..launch import start_on_save
 

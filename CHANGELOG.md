@@ -10,6 +10,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - First-run setup: Skyward finds Mod Organizer (portable or a global instance), the game (Steam or GOG),
   the profile and its save folder, and asks you to check them and choose a backup folder. Each folder has
   a Browse button. Settings → Folders opens it again; saving restarts the launcher in the same window.
+- The dragon emblem is built from your game too (the main menu's 3D logo, seen from the front), so a new
+  install shows it on the intro and beside the menu.
 - Save backups can be turned off, in the setup or in Settings. The Vault's own button still backs up when
   asked, and a restore still keeps your current saves first.
 
@@ -21,7 +23,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   replacing or updating Skyward's folder keeps them. Ones already beside the code move there on the next start.
 - The art and sound built from your game, and the window's own browser data, live in `%LOCALAPPDATA%\Skyward`
   (this PC's, and rebuilt if lost). They move there by themselves; the window keeps its size.
-- Without the game's emblem and fog built, the launcher draws plain ones instead of leaving gaps.
+- Without the emblem or the fog built, the launcher draws plain ones instead of leaving gaps.
 - The Chronicle's "Open the written log" appears only once there is a log, after your first recorded session.
 
 ### Fixed

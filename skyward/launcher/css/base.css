@@ -199,10 +199,11 @@ body.sky #smoke {
 }
 #intro-emblem {
   position: fixed;
-  left: 50%;
   top: 50%;
-  width: 170px;
-  margin: -125px 0 0 -85px;
+  right: 0;
+  left: 0;
+  height: 250px;
+  margin: -125px auto 0;
   z-index: 52;
   pointer-events: none;
   opacity: 0;
@@ -292,7 +293,7 @@ body.intro-on #hud {
   margin-bottom: 30px;
 }
 .crest img {
-  width: 88px;
+  height: 130px;
   opacity: 0.9;
   filter: drop-shadow(0 0 18px rgba(0, 0, 0, 0.9));
 }
