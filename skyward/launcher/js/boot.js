@@ -7,6 +7,7 @@ async function poll() {
     return;
   }
   S = r;
+  renderNoSave(!!S.nosave);
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
   renderProgress(S.progress, S.character);

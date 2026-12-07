@@ -67,3 +67,12 @@ def test_looking_at_an_empty_vault_makes_no_folder(save_dirs):
     _saves, vault = save_dirs
     assert save_backup.summary("Default") == (0, 0, None)
     assert not vault.exists()
+
+
+def test_no_save_folder_yet_means_nothing_to_back_up(tmp_path, monkeypatch):
+    from skyward.saves import save_backup
+
+    monkeypatch.setattr(save_backup, "saves_dir", lambda *a: str(tmp_path / "Saves"))
+    monkeypatch.setattr(save_backup, "dest_dir", lambda *a: str(tmp_path / "vault"))
+    assert save_backup.backup(force=True) == ([], [])
+    assert not (tmp_path / "vault").exists()

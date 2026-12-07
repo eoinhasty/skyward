@@ -35,6 +35,8 @@ def backup(profile=None, force=False):
     if not ENABLED and not force:
         return [], []
     src, dst = saves_dir(profile), dest_dir(profile)
+    if not os.path.isdir(src):  # a new game before its first save: the game hasn't made the folder yet
+        return [], []
     os.makedirs(dst, exist_ok=True)
     now, copied = time.time(), []
     for name in sorted(os.listdir(src)):
