@@ -7,6 +7,7 @@ import logging
 import os
 import shutil
 import struct
+import sys
 import traceback
 import zlib
 
@@ -16,7 +17,8 @@ from ..saves import save_changes as sc
 from ..saves import save_report as sr
 
 # caches, this PC's own: in %LOCALAPPDATA%\Skyward, apart from the player's records in the reports folder
-LOG = os.path.join(paths.LOCAL, "launcher.log")
+# a test run (--dry-launch, the self-test, pytest) keeps its own log, as it keeps its own settings
+LOG = os.path.join(paths.LOCAL, "launcher.dry.log" if "--dry-launch" in sys.argv else "launcher.log")
 THUMBS = os.path.join(paths.LOCAL, "thumbs")  # screenshots scaled for the Chronicle
 
 
