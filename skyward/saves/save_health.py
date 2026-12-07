@@ -85,14 +85,9 @@ def health(s, lo):
 # ------------------------------------------------------------------------------------- plugins
 def profile_plugins():
     """(active plugins of the profile, lower case; checker(name) -> True if the game would load it now)."""
-    cur = set()
-    for line in open(os.path.join(paths.profile_dir(), "plugins.txt"), encoding="utf-8").read().splitlines():
-        if line.startswith("*"):
-            cur.add(line[1:].lower())
+    cur = {p.lower() for p in paths.active_plugins()}
     base = {"skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm"}
-    # Creations listed in Skyrim.ccc load automatically when present
-    ccc = os.path.join(paths.GAME, "Skyrim.ccc")
-    auto = {line.strip().lower() for line in open(ccc, encoding="utf-8")} if os.path.exists(ccc) else set()
+    auto = {p.lower() for p in paths.creations()}  # Creations listed in Skyrim.ccc load automatically when present
     return cur, lambda p: p.lower() in cur or p.lower() in base or bool(p.lower() in auto and skydata.find(p))
 
 

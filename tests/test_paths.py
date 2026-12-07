@@ -127,3 +127,21 @@ def test_without_mod_organizer_the_game_starts_through_skse_if_it_is_there(plain
     assert paths.game_command() == [str(plain / "Skyrim" / "SkyrimSE.exe")]
     (plain / "Skyrim" / "skse64_loader.exe").write_bytes(b"")
     assert paths.game_command() == [str(plain / "Skyrim" / "skse64_loader.exe")]
+
+
+def test_a_game_without_mods_has_no_plugin_list(plain):
+    """The game writes plugins.txt only once there's a mod to list; until then only its own files load."""
+    assert paths.active_plugins() == [] and paths.creations() == []
+    local = plain / "AppData" / "Skyrim Special Edition"
+    local.mkdir(parents=True)
+    (local / "plugins.txt").write_text("# a comment\n*Unofficial Patch.esp\nOff.esp\n", encoding="utf-8")
+    (plain / "Skyrim" / "Skyrim.ccc").write_text("ccBGSSSE001-Fish.esm\n\n", encoding="utf-8")
+    assert paths.active_plugins() == ["Unofficial Patch.esp"]
+    assert paths.creations() == ["ccBGSSSE001-Fish.esm"]
+
+
+def test_the_masters_check_copes_without_a_plugin_list(plain, monkeypatch):
+    from skyward.launch import masters_check
+
+    monkeypatch.setattr(masters_check, "GAME_DATA", str(plain / "Skyrim" / "Data"))
+    assert masters_check.problems(None) == ([], 0)
