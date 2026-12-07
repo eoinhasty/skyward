@@ -417,7 +417,7 @@ $("#play").addEventListener("mouseenter", () => {
 async function play(force, menu = false) {
   const r = await api("/api/launch", { force, menu });
   if (r.ok) {
-    sfx("start", 0.7);
+    sfx("start", 0.5);
     fadeTheme(0, 3500);
     $("#blackout").classList.add("on");
     overlay("Skyrim", "", [], "launching");

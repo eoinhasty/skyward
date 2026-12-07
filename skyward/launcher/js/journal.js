@@ -51,7 +51,7 @@ function renderJournal(j, force) {
       )
       .join("");
     $$("li", list).forEach((li) => {
-      li.onmouseenter = () => sfx("quest_focus", 0.45);
+      li.onmouseenter = () => sfx("quest_focus", 0.6);
       li.onclick = () => {
         journalHold = li.dataset.hold;
         renderJournal(j, true);

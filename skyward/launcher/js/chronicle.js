@@ -10,7 +10,7 @@ function renderChronicle(ch, force) {
     )
     .join("");
   $$("#session-list li").forEach((li) => {
-    li.onmouseenter = () => sfx("quest_focus", 0.45);
+    li.onmouseenter = () => sfx("quest_focus", 0.6);
     li.onclick = () => {
       chronSel = +li.dataset.i;
       sfx("prevnext", 0.5);
