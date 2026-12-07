@@ -24,6 +24,9 @@ include = ["skyward*"]
 [tool.setuptools.package-data]
 "skyward.launcher" = ["*.html", "smoke.js", "js/*", "css/*", "assets/**/*"]
 
+[tool.setuptools.exclude-package-data]
+"skyward.launcher" = ["js/testing.js"]  # test runs only, from a clone
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"

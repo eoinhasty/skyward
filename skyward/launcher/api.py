@@ -22,8 +22,11 @@ last_game_check = [0.0]
 
 
 def test_hooks_blocked(path):
-    """The test hooks (js/testing.js) are only for test runs; the real launcher gets an empty script."""
-    return path.split("?")[0] == "/js/testing.js" and "--dry-launch" not in sys.argv
+    """The test hooks (js/testing.js) are only for test runs; the real launcher gets an empty script, as does a
+    release, which leaves the file out (.gitattributes)."""
+    if path.split("?")[0] != "/js/testing.js":
+        return False
+    return "--dry-launch" not in sys.argv or not os.path.isfile(os.path.join(HERE, "js", "testing.js"))
 
 
 def icon_png():

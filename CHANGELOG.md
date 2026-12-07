@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Changed
+- The release zips leave out the tests, the page's test hooks and the development tooling (a clone has them).
+
 ## 0.5.3 (2026-12-07)
 
 ### Changed

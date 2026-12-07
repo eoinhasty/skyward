@@ -231,6 +231,12 @@ def test_the_test_hooks_reach_only_a_test_run(monkeypatch):
     assert not api.test_hooks_blocked("/js/boot.js")
 
 
+def test_a_release_without_the_test_hooks_still_answers_for_them(monkeypatch, tmp_path):
+    """A release leaves js/testing.js out; the page still asks for it, even in a --dry-launch or --demo run."""
+    monkeypatch.setattr(api, "HERE", str(tmp_path))
+    assert api.test_hooks_blocked("/js/testing.js")
+
+
 # ------------------------------------------------------------------ errors
 @pytest.fixture
 def log_file(tmp_path, monkeypatch):

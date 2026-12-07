@@ -81,6 +81,8 @@ never starts the game. It uses the art from step 2 if you've built it, and draws
 
 ## Development
 
+From a clone (the release zips leave out the tests and the development tooling):
+
 ```
 pip install -r requirements-dev.txt
 npm install
