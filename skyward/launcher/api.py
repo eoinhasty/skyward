@@ -25,6 +25,26 @@ def test_hooks_blocked(path):
     return path.split("?")[0] == "/js/testing.js" and "--dry-launch" not in sys.argv
 
 
+def icon_png():
+    """The window's icon: the emblem (the built one, else the plain one) centred on a clear square. The emblem
+    is tall, and Windows squeezes a tall icon into a square, so the taskbar showed it stretched sideways."""
+    import io
+
+    from PIL import Image
+
+    built = paths.asset("emblem.png")
+    key = built if built and os.path.isfile(built) else "plain"
+    if cache.get("icon", (None,))[0] != key:
+        im = Image.open(key if key != "plain" else io.BytesIO(demo.emblem_png())).convert("RGBA")
+        side = max(im.size)
+        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        square.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+        out = io.BytesIO()
+        square.resize((256, 256), Image.LANCZOS).save(out, "PNG")
+        cache["icon"] = (key, out.getvalue())
+    return cache["icon"][1]
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
@@ -97,6 +117,8 @@ class Handler(SimpleHTTPRequestHandler):
         if demo.ON and (answer := demo.get(self.path)):
             code, data, kind = answer
             return self.send_bytes(data, kind, "no-cache", code)
+        if self.path.split("?")[0] == "/icon.png":
+            return self.send_bytes(icon_png(), "image/png", "no-cache")
         plain = {"/assets/emblem.png": demo.emblem_png, "/assets/fog.png": demo.fog_png}.get(self.path.split("?")[0])
         if plain and not os.path.isfile(paths.asset(self.path.split("?")[0][len("/assets/") :])):
             return self.send_bytes(plain(), "image/png", "no-cache")  # none of the game's: the demo's plain ones
