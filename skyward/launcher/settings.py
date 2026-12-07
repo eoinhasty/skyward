@@ -8,9 +8,8 @@ from .. import paths
 from ..saves import save_atlas, save_backup, save_quests, skydata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SETTINGS_FILE = os.path.join(
-    HERE, "settings.dry.json" if "--dry-launch" in sys.argv else "settings.json"
-)  # tests never touch the real one
+_NAME = "settings.dry.json" if "--dry-launch" in sys.argv else "settings.json"  # tests never touch the real one
+SETTINGS_FILE = paths.data_file(_NAME, os.path.join(HERE, _NAME))
 DEFAULTS = {
     "music": True,
     "music_volume": 45,

@@ -1,19 +1,33 @@
 r"""Shared paths and small helpers for Skyward.
 
-Folders differ per PC, so they are read from paths.json in the repository folder (not committed). The
-launcher's first-run setup writes it; paths.example.json shows the keys. Mod Organizer and the game, if left
+Folders differ per PC, so they are read from paths.json in Skyward's data folder (%APPDATA%\Skyward, with the
+launcher's settings and caches). The launcher's first-run setup writes it; paths.example.json shows the keys. Mod Organizer and the game, if left
 out, are looked for (detect.py); the rest fall back to the defaults below."""
 
 import csv
 import json
 import os
+import shutil
 import subprocess
 
 from . import detect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the repository folder
 HOME = os.path.expanduser("~")
-CONFIG_FILE = os.path.join(ROOT, "paths.json")
+DATA = os.path.join(os.environ.get("APPDATA") or os.path.join(HOME, "AppData", "Roaming"), "Skyward")
+
+
+def data_file(name, old=None):
+    """A file in Skyward's own data folder (%APPDATA%\\Skyward): the folders, settings and caches, kept apart
+    from the code. One still at its old place beside the code (before 0.4.0) is moved here first."""
+    path = os.path.join(DATA, name)
+    if old and os.path.isfile(old) and not os.path.exists(path):
+        os.makedirs(DATA, exist_ok=True)
+        shutil.move(old, path)
+    return path
+
+
+CONFIG_FILE = data_file("paths.json", os.path.join(ROOT, "paths.json"))
 
 
 def _config():

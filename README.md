@@ -38,7 +38,8 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 1. Nothing to set by hand: the first time it starts, Skyward looks for Mod Organizer, the game (Steam or
    GOG), your profile and its save folder, and asks you to check them and choose a backup folder. It
    keeps them in `paths.json`, and **Settings → Folders** changes them later. `paths.example.json` shows
-   the keys, if you'd rather write the file yourself.
+   the keys, if you'd rather write the file yourself. It lives with the launcher's settings in
+   `%APPDATA%\Skyward`, apart from the code, so updating Skyward never touches them.
 2. Build the launcher's art and sound from your own game files. This only needs doing once:
 
    ```
@@ -90,7 +91,7 @@ the save folder or the vault, and keeps its own settings file.
 | Path | Holds |
 | --- | --- |
 | `skyward/` | The Python package. Run any of its scripts from this folder with `python -m`, e.g. `python -m skyward.saves.save_report` |
-| `skyward/paths.py` | Every folder Skyward uses, read from `paths.json` |
+| `skyward/paths.py` | Every folder Skyward uses, read from `paths.json` in `%APPDATA%\Skyward` |
 | `skyward/detect.py` | Finds Mod Organizer, the game and the saves for the first-run setup |
 | `skyward/saves/` | Reading saves (`ess.py`) and plugins (`skydata.py`), with one module per question about a save |
 | `skyward/launch/` | Pre-launch checks, the Nexus update check, the file-cache warm-up and the Main menu start (`start_on_save.py`) |

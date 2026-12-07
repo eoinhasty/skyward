@@ -6,7 +6,7 @@ skyward/launcher/assets/bg/
 skyward/launcher/assets/emblem.png
 skyward/launcher/assets/fog.png
 
-# Per-PC folders (copy paths.example.json), settings and caches
+# Per-PC folders, settings and caches: now in %APPDATA%\Skyward; still ignored here until an old copy moves
 paths.json
 skyward/launcher/settings.json
 skyward/launcher/settings.dry.json
