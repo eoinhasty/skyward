@@ -16,7 +16,10 @@ saves, backs your saves up while you play, and starts the game (through Mod Orga
 - **Chronicle** is a diary of each play session, with its screenshots.
 - **Vault** keeps your save backups on another drive and restores any of them.
 - **Settings** holds the sound, look and launch options. With Mod Organizer it also chooses the profile you
-  play; each profile has its own saves, checks and folder in the vault.
+  play; each profile has its own saves, checks and folder in the vault. **About** has the version and the
+  licence.
+- When a newer Skyward is out on GitHub, a line under the menu says so and opens its page. It asks once a day
+  and can be turned off in Settings.
 
 | Home | Progress |
 | --- | --- |

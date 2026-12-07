@@ -536,6 +536,7 @@ def _state():
         "errors": [],
         "checks_at": now.isoformat(),
         "nosave": False,
+        "app_update": None,
         "prewarm": None,
         "has_diary": True,
         "priorities": {

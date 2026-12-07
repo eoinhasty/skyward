@@ -22,6 +22,7 @@ DEFAULTS = {
     "warn_gate": True,
     "close_after_launch": True,  # launching
     "check_updates": True,
+    "app_updates": True,
     "backup": True,
     "keep_days": 14,  # checks and the vault
     "watch": True,

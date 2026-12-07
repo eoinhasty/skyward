@@ -9,7 +9,7 @@ import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .. import paths
+from .. import REPO, __version__, paths
 from ..saves import save_backup
 from . import appstate, demo, desktop, game, loading, restore, setup
 from .appstate import PORT, cache, set_state
@@ -130,6 +130,8 @@ class Handler(SimpleHTTPRequestHandler):
                     "choices": choices(),
                     "ranges": RANGES,
                     "hidden": ["profile", "check_updates"] if paths.PLAIN else [],  # both need Mod Organizer
+                    "version": __version__,  # for About
+                    "project": bool(REPO),  # About links to the project page
                 }
             )
         if self.path.startswith("/api/state"):

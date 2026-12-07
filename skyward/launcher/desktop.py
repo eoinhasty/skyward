@@ -8,7 +8,7 @@ import threading
 import time
 import traceback
 
-from .. import paths
+from .. import REPO, paths
 from ..saves import crash_report, save_backup, save_plan
 from ..saves import save_report as sr
 from . import appstate, game
@@ -142,6 +142,15 @@ def open_thing(what):
                 cwd=os.path.dirname(paths.MO2_EXE),
                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
             )
+        return {"ok": True}
+    if what in ("release", "project"):  # a web page: the newer release, or the project on GitHub
+        with lock:
+            up = state.get("app_update") or {}
+        url = up.get("url") if what == "release" else REPO and "https://github.com/" + REPO
+        if not url:
+            return {"ok": False, "error": "not found"}
+        if "--dry-launch" not in sys.argv:
+            os.startfile(url)
         return {"ok": True}
     if what == "analyzer":
         os.startfile(crash_report.ANALYZER)

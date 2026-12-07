@@ -14,6 +14,25 @@ function renderNoSave(on) {
   $("#home-road").textContent = "Your quests appear here once you've saved.";
 }
 
+// A newer Skyward on GitHub (app_update.py): a line under the crest that opens its release page.
+function renderAppUpdate(u) {
+  if (!changed("appUpdate", u)) return;
+  const b = $("#app-update");
+  b.hidden = !u;
+  if (!u) return;
+  b.textContent = `Skyward ${u.version} is out`;
+  onClick(b, () =>
+    overlay(
+      `Skyward ${esc(u.version)}`,
+      "A newer Skyward is out. Its page has the download and what changed; your settings and backups carry over.",
+      [
+        ["Open its page", () => (hideOverlay(), api("/api/open", { what: "release" })), true],
+        ["Later", hideOverlay],
+      ],
+    ),
+  );
+}
+
 function renderCharacter(c) {
   if (!c || !changed("char", c)) return;
   $("#hud-name").textContent = c.name;
