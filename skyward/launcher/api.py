@@ -77,8 +77,17 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         if not self.path.startswith("/api/"):
-            self.send_header("Cache-Control", "no-cache")
+            # the pages are never kept: a page kept from before (the setup, say) must not come back for another
+            # with the same date, as every file has in a release's zip
+            page = self.path.split("?")[0].endswith(".html") or self.path.split("?")[0] in ("/", "")
+            self.send_header("Cache-Control", "no-store" if page else "no-cache")
         super().end_headers()
+
+    def redirect(self, to):
+        self.send_response(302)
+        self.send_header("Location", to)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def local_ok(self):
         """Requests must come to 127.0.0.1/localhost on our port, and from our own page when a browser says
@@ -168,7 +177,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/setup"):
             return self.send_json(setup.info())
         if self.path.split("?")[0] in ("/", "", "/index.html") and setup.ON:  # folders first
-            self.path = "/setup.html"
+            return self.redirect("/setup.html")  # a page of its own: "/" only ever is the launcher
         if self.path in ("/", ""):
             self.path = "/index.html"
         if test_hooks_blocked(self.path):

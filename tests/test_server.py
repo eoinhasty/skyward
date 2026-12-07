@@ -361,3 +361,34 @@ def test_built_art_is_served_from_the_local_folder(tmp_path, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+@pytest.mark.parametrize("needs_setup", [True, False])
+def test_the_setup_has_a_page_of_its_own(monkeypatch, needs_setup):
+    """Until the folders are set, "/" sends the window to /setup.html rather than showing it under "/": a page
+    kept for "/" would otherwise come back after saving, since every file in a release's zip has the same date."""
+    from skyward.launcher import setup
+
+    monkeypatch.setattr(setup, "ON", needs_setup)
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    class NoFollow(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **kw):
+            return None
+
+    try:
+        try:
+            r = urllib.request.build_opener(NoFollow).open("http://127.0.0.1:%d/" % port, timeout=5)
+            status, where, body, cache = r.status, None, r.read(), r.headers["Cache-Control"]
+        except urllib.error.HTTPError as e:
+            status, where, body, cache = e.code, e.headers["Location"], b"", None
+        if needs_setup:
+            assert (status, where) == (302, "/setup.html")
+        else:
+            assert status == 200 and b"page-continue" in body and cache == "no-store"
+    finally:
+        srv.shutdown()
+        srv.server_close()
