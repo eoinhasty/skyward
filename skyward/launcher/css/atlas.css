@@ -298,3 +298,28 @@
   color: var(--gold);
   font-size: 15px;
 }
+
+/* no map built (no xLODGen terrain LOD): a note instead of the empty map and panel */
+.no-map-note {
+  display: none;
+}
+#page-atlas.no-map > :not(.no-map-note, .empty-note) {
+  display: none;
+}
+#page-atlas.no-map .no-map-note {
+  display: block;
+  max-width: 600px;
+  margin: 18vh auto 0;
+  text-align: center;
+}
+.no-map-note p {
+  color: var(--ink-dim);
+  font-size: 18px;
+}
+.no-map-note code {
+  font-size: 15px;
+  color: var(--ink);
+}
+body.nosave #page-atlas .no-map-note {
+  display: none;
+}

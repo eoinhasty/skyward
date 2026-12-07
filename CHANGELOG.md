@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Added
+- Without a map (no terrain LOD from xLODGen) the Atlas says what it needs instead of staying blank, and without
+  SkyUI's map art plain diamonds mark the places instead of broken pictures.
+
 ### Fixed
 - After the first-run setup, the launcher opens instead of showing the setup again (installed from a release
   zip, whose files all share one date, the window kept the setup page for the launcher's address).

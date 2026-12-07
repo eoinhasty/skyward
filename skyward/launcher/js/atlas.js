@@ -3,7 +3,10 @@
 const AT = { meta: null, k: 1, x: 0, y: 0, minK: 0.1, fitted: false, data: null };
 let LAND = [0, 0, 1, 1]; // the map image (already cropped to Skyrim's bounds), set from tamriel.json
 fetch("assets/game/map/tamriel.json")
-  .then((r) => r.json())
+  .then((r) => {
+    if (!r.ok) throw new Error("no map"); // not built: no xLODGen terrain LOD (build_assets.world_map)
+    return r.json();
+  })
   .then((m) => {
     AT.meta = m;
     LAND = [m.width * 0.03, m.height * 0.03, m.width * 0.97, m.height * 0.97];
@@ -12,7 +15,19 @@ fetch("assets/game/map/tamriel.json")
     if (AT.data) renderAtlas(AT.data, true);
     if (page === "atlas" && !AT.moved) atlasFit(false); // the page opened before the map's size was known
   })
-  .catch(() => {});
+  .catch(() => $("#page-atlas").classList.add("no-map"));
+// The marker icons are built from SkyUI's map art; without it, a plain diamond stands in for every kind.
+const PLAIN_MARKER =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M10 2 18 10 10 18 2 10Z" fill="#e9e5da" stroke="#000" stroke-width="1.5"/></svg>',
+  );
+fetch("assets/game/map/markers/11.svg", { method: "HEAD" })
+  .then((r) => (AT.plainMarkers = !r.ok))
+  .catch(() => (AT.plainMarkers = true))
+  .then(() => AT.plainMarkers && AT.data && renderAtlas(AT.data, true));
+const markerSrc = (m) =>
+  AT.plainMarkers ? PLAIN_MARKER : `assets/game/map/markers/${m.type <= 59 ? m.type : 11}${m.found ? "" : "u"}.svg`;
 function mapXY(x, y) {
   const m = AT.meta,
     s = m.width / m.cells_x;
@@ -248,7 +263,7 @@ function renderAtlas(a, force) {
         ]
           .filter(Boolean)
           .join(" ");
-        return `<img class="${cls}" draggable="false" data-i="${i}" data-h="${esc(m.hold || "")}" src="assets/game/map/markers/${m.type <= 59 ? m.type : 11}${m.found ? "" : "u"}.svg" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" alt="">`;
+        return `<img class="${cls}" draggable="false" data-i="${i}" data-h="${esc(m.hold || "")}" src="${markerSrc(m)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" alt="">`;
       })
       .join("") +
     (a.player && a.player.x !== undefined
