@@ -2,15 +2,13 @@
 is kept in %APPDATA%\\Skyward\\release.json and shown as a notice under the menu (state "app_update"). Turned off
 in Settings, and never asked in a test run (--dry-launch), in the demo or while REPO is unset."""
 
-import json
 import os
 import re
 import sys
 import threading
 import time
-import urllib.request
 
-from .. import REPO, __version__, paths
+from .. import REPO, __version__, paths, web
 from .appstate import set_state
 from .server_data import log
 
@@ -38,12 +36,11 @@ def newer(release, current=__version__):
 
 def fetch():
     """The latest release on GitHub -> {"version", "url"}. Asks with a plain client name and nothing else."""
-    req = urllib.request.Request(
+    data = web.get_json(
         "https://api.github.com/repos/%s/releases/latest" % REPO,
         headers={"Accept": "application/vnd.github+json", "User-Agent": "Skyward/" + __version__},
+        timeout=15,
     )
-    with urllib.request.urlopen(req, timeout=15) as r:
-        data = json.load(r)
     return {"version": data.get("tag_name"), "url": data.get("html_url")}
 
 

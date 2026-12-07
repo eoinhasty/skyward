@@ -10,8 +10,8 @@ import json
 import os
 import re
 import sys
-import urllib.request
 
+from .. import web
 from ..paths import MO2
 
 PROFILE = sys.argv[1] if len(sys.argv) > 1 else "Default"  # the launcher passes the chosen one
@@ -20,12 +20,12 @@ API = "https://api.nexusmods.com/v2/graphql"
 
 
 def gql(q):
-    req = urllib.request.Request(
+    d = web.get_json(
         API,
         data=json.dumps({"query": q}).encode(),
         headers={"Content-Type": "application/json", "User-Agent": "mod-list-helper"},
+        timeout=60,
     )
-    d = json.load(urllib.request.urlopen(req, timeout=60))
     if "errors" in d:
         raise RuntimeError(d["errors"])
     return d["data"]
