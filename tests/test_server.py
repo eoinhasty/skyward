@@ -499,3 +499,26 @@ def test_the_show_route_answers_whether_there_is_a_window(no_real_windows, monke
 
 def test_finding_a_window_reads_the_desktop_without_changing_it():
     assert desktop.find_window(os.getpid()) is None  # the tests have no window of their own
+
+
+def test_a_second_launcher_cannot_take_the_same_port():
+    """How a second start knows one is running: binding fails. Windows lets SO_REUSEADDR sockets share a port."""
+    first = api.Server(("127.0.0.1", 0), api.Handler)
+    port = first.server_address[1]
+    try:
+        with pytest.raises(OSError):
+            api.Server(("127.0.0.1", port), api.Handler).server_close()
+    finally:
+        first.server_close()
+
+
+def test_a_restart_gets_the_port_back_once_the_old_server_has_gone(monkeypatch):
+    """The setup's restart: the new server binds as soon as the old one, which has just served the page, closes."""
+    first = api.Server(("127.0.0.1", 0), api.Handler)
+    port = first.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=first.serve_forever, daemon=True).start()
+    urllib.request.urlopen("http://127.0.0.1:%d/api/running" % port, timeout=5).read()
+    first.shutdown()
+    first.server_close()
+    api.Server(("127.0.0.1", port), api.Handler).server_close()

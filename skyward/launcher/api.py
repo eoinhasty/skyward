@@ -2,6 +2,7 @@
 
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -252,6 +253,15 @@ class Server(ThreadingHTTPServer):
     # The window asks for some 30 files at once, one connection each. With the default queue of 5, Windows
     # refuses the rest while the server is busy starting up, and the page comes up half-built.
     request_queue_size = 128
+
+    # Our port, ours alone: Windows lets any number of servers share a port opened with SO_REUSEADDR (Python's
+    # default), so a second start became a second launcher with its own window instead of finding this one.
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def handle_error(self, request, client_address):
         """A window closing mid-download is normal; anything else is logged in full (in launcher.log: stderr goes
