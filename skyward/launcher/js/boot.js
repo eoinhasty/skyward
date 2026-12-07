@@ -50,14 +50,32 @@ function renderWarm(w) {
         ? `Game files warmed at ${clock(w.finished)} · ${gb(w.total)} GB in ${Math.round(w.seconds)} s`
         : "Warming game files failed (the game still starts normally)";
 }
-(async function loop() {
-  await poll();
-  setTimeout(loop, S && (S.busy || (S.prewarm && S.prewarm.state === "running")) ? 700 : 4000);
-})();
+// Asleep while the window is minimised or hidden (Skyrim in front, say): the animations hold still (base.css),
+// the backdrop stays put and the page asks for news less often, catching up as soon as it is shown again.
+// The heartbeat keeps its pace, or the server would take the window for closed.
+let pollTimer = 0,
+  polling = false;
+async function loop() {
+  if (polling) return;
+  polling = true;
+  clearTimeout(pollTimer);
+  try {
+    await poll();
+  } finally {
+    polling = false;
+  }
+  const busy = S && (S.busy || (S.prewarm && S.prewarm.state === "running"));
+  pollTimer = setTimeout(loop, document.hidden ? 15000 : busy ? 700 : 4000);
+}
+loop();
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("asleep", document.hidden);
+  if (!document.hidden) loop();
+});
 setInterval(() => api("/api/ping", {}).catch(() => {}), 2000);
 nextBackground();
 setInterval(() => {
-  if (CFG.backdrop === "changing") nextBackground();
+  if (CFG.backdrop === "changing" && !document.hidden) nextBackground();
 }, 40000);
 markFocus();
 if (location.hash.length > 1) {
