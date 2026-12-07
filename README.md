@@ -42,7 +42,10 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 
 ## Setup
 
-In Skyward's folder, install the libraries it uses, once:
+Download the source zip of the newest release from [Releases](https://github.com/eoinhasty/skyward/releases)
+and unzip it anywhere (or `git clone https://github.com/eoinhasty/skyward`). A newer version can go over the
+old folder: your folders, settings and backups live elsewhere. Then, in that folder, install the libraries it
+uses, once:
 
 ```
 pip install -r requirements.txt

@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.5.0 (2026-12-07)
+
 ### Added
 - Mod Organizer is optional: untick "I use Mod Organizer" in the setup when your mods go straight into the
   game's Data folder. Skyward then reads the game's own plugin list, starts SKSE (or the game itself) from the
