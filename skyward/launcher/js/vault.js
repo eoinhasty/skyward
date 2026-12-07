@@ -35,7 +35,7 @@ function askRestore(s, andPlay) {
       (gone.length
         ? `<span class="gone">This save uses ${plural(gone.length, "plugin")} that won't load now:</span> ` +
           `${esc(gone.slice(0, 8).join(", "))}${gone.length > 8 ? ` and ${gone.length - 8} more` : ""}. ` +
-          "Anything in the save from them would be dropped. Turn them back on in Mod Organizer first, or restore anyway.<br><br>"
+          "Anything in the save from them would be dropped. Turn them back on first, or restore anyway.<br><br>"
         : "") +
       "It goes back into the save folder as your newest save. Your current saves are backed up first and none of them is replaced.",
     [
@@ -63,6 +63,12 @@ async function doRestore(s, andPlay) {
 }
 function renderModlist(m) {
   if (!m || !changed("modlist", m)) return;
+  $("#open-mo2").hidden = !!m.plain;
+  if (m.plain) {
+    $("#home-mods").innerHTML =
+      `<div class="kv" style="margin-top:12px"><div class="k">Plugins</div><div>${m.plugins} active</div></div>`;
+    return;
+  }
   $("#home-mods").innerHTML =
     `<div class="kv" style="margin-top:12px"><div class="k">Mods</div><div>${m.mods} active</div>` +
     (m.newest ? `<div class="k">Newest</div><div>${esc(m.newest)} · ${esc(when(m.newest_at))}</div>` : "") +

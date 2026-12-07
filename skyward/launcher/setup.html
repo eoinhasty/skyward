@@ -103,6 +103,7 @@ label.check {
   margin-top: 28px;
   cursor: pointer;
 }
+label.check.first { margin-top: 0; }
 label.check input {
   width: 16px;
   height: 16px;
@@ -118,6 +119,9 @@ label.check input {
   <p class="lead" id="lead">Looking for Mod Organizer and the game…</p>
 
   <form id="form" autocomplete="off" hidden>
+    <label class="check first"><input type="checkbox" id="use-mo2"> I use Mod Organizer</label>
+    <div class="hint">Off: your mods are installed straight into the game's Data folder (or you play without mods).</div>
+    <div id="mo2-box">
     <label for="mo2">Mod Organizer folder</label>
     <div class="row">
       <input id="mo2" list="mo2-found" spellcheck="false">
@@ -126,6 +130,7 @@ label.check input {
     <datalist id="mo2-found"></datalist>
     <div class="hint">The folder with its profiles and mods.</div>
     <div class="err" id="mo2-err"></div>
+    </div>
 
     <label for="game">Game folder</label>
     <div class="row">
@@ -136,9 +141,11 @@ label.check input {
     <div class="hint">The folder with SkyrimSE.exe.</div>
     <div class="err" id="game-err"></div>
 
-    <label for="profile">Mod Organizer profile</label>
-    <select id="profile"></select>
-    <div class="hint">The one you play. Settings can change it later.</div>
+    <div id="profile-box">
+      <label for="profile">Mod Organizer profile</label>
+      <select id="profile"></select>
+      <div class="hint">The one you play. Settings can change it later.</div>
+    </div>
 
     <label>Saves</label>
     <div class="value" id="saves">-</div>
@@ -171,10 +178,11 @@ const FIELDS = ["mo2", "game", "backups"];
 let started = 0, timer = 0, seq = 0;
 
 const values = () => ({
-  mo2: $("mo2").value, game: $("game").value, profile: $("profile").value,
+  use_mo2: $("use-mo2").checked, mo2: $("mo2").value, game: $("game").value, profile: $("profile").value,
   backup: $("backup").checked, backups: $("backups").value,
 });
 const showBackups = () => ($("backups-box").hidden = !$("backup").checked);
+const showMo2 = () => ($("mo2-box").hidden = $("profile-box").hidden = !$("use-mo2").checked);
 
 async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -212,7 +220,9 @@ async function start() {
   $("game").value = s.game || "";
   $("backups").value = s.backups || "";
   $("backup").checked = s.backup !== false;
+  $("use-mo2").checked = s.use_mo2 !== false;
   showBackups();
+  showMo2();
   fillList("mo2-found", s.found.mo2);
   fillList("game-found", s.found.game);
   if (s.profile) show({ profiles: s.profiles, profile: s.profile, saves: s.saves, ok: false });
@@ -241,6 +251,10 @@ async function waitForRestart() {
 
 for (const f of FIELDS) $(f).addEventListener("input", soon);
 $("profile").addEventListener("change", check);
+$("use-mo2").addEventListener("change", () => {
+  showMo2();
+  check();
+});
 $("backup").addEventListener("change", () => {
   showBackups();
   check();

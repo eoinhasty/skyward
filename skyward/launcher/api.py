@@ -102,7 +102,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(plain(), "image/png", "no-cache")  # none of the game's: the demo's plain ones
         if self.path.startswith("/api/settings"):
             return self.send_json(
-                {"settings": load_settings(), "defaults": DEFAULTS, "choices": choices(), "ranges": RANGES}
+                {
+                    "settings": load_settings(),
+                    "defaults": DEFAULTS,
+                    "choices": choices(),
+                    "ranges": RANGES,
+                    "hidden": ["profile", "check_updates"] if paths.PLAIN else [],  # both need Mod Organizer
+                }
             )
         if self.path.startswith("/api/state"):
             snap = appstate.snapshot()

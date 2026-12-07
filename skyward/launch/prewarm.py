@@ -23,9 +23,7 @@ def files(profile=None):
     for name in os.listdir(paths.GAME_DATA):
         if name.lower().endswith(EXTS) and not any(k in name.lower() for k in SKIP):
             out.append(os.path.join(paths.GAME_DATA, name))
-    with open(os.path.join(paths.profile_dir(profile), "modlist.txt"), encoding="utf-8", errors="replace") as f:
-        mods = [ln[1:].strip() for ln in f if ln.startswith("+")]
-    for mod in mods:
+    for mod in paths.enabled_mods(profile):
         d = os.path.join(paths.MODS, mod)
         try:
             names = os.listdir(d)

@@ -26,13 +26,14 @@ def pending_file():
 
 
 def ini_path(profile=None):
-    """The INI the game reads for this profile: MO2's overwrite folder wins, then the enabled mods by priority.
-    None when Start On Save isn't installed there (the game then starts at the main menu anyway)."""
+    """The INI the game reads for this profile: MO2's overwrite folder wins, then the enabled mods by priority,
+    then the game's Data folder. None when Start On Save isn't installed (the game then starts at the main menu
+    anyway)."""
     try:
-        mods = paths.enabled_mods(profile)
+        dirs = paths.data_dirs(profile)
     except OSError:
         return None
-    for d in [os.path.join(paths.MO2, "overwrite")] + [os.path.join(paths.MODS, m) for m in mods]:
+    for d in dirs:
         p = os.path.join(d, REL)
         if os.path.isfile(p):
             return p

@@ -1,5 +1,5 @@
 r"""Read-only lookups into the game's plugins and string tables (for save_report.py).
-Finds plugins the way the chosen MO2 profile would (modlist priority, then the game Data folder),
+Finds plugins the way the chosen MO2 profile would (modlist priority, then the game Data folder; without MO2 just that),
 reads selected record types, and resolves localized names from loose or BSA-packed .strings files."""
 
 import logging
@@ -7,24 +7,15 @@ import os
 import struct
 import zlib
 
-from ..paths import GAME_DATA, MO2, profile_dir
+from .. import paths
 from . import ess
 
 logger = logging.getLogger(__name__)
 
 
 def data_dirs():
-    """Highest priority first: enabled MO2 mods (modlist.txt is top = highest), then game Data."""
-    out = []
-    ml = os.path.join(profile_dir(), "modlist.txt")
-    for line in open(ml, encoding="utf-8").read().splitlines():
-        if line.startswith("+"):
-            d = os.path.join(MO2, "mods", line[1:])
-            if os.path.isdir(d):
-                out.append(d)
-    out.append(os.path.join(MO2, "overwrite"))
-    out.append(GAME_DATA)
-    return out
+    """Highest priority first: MO2's overwrite and enabled mods (modlist.txt is top = highest), then game Data."""
+    return [d for d in paths.data_dirs() if os.path.isdir(d)]
 
 
 _DIRS = None

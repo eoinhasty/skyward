@@ -51,8 +51,13 @@ def report(status, check, message, details=()):
 
 # ---------------------------------------------------------------------------------------- checks
 def check_running():
-    game, mo2 = paths.is_running("SkyrimSE.exe"), paths.is_running("ModOrganizer.exe")
-    report("INFO", "running", "game %s, MO2 %s" % ("RUNNING" if game else "not running", "open" if mo2 else "closed"))
+    game = "RUNNING" if paths.is_running("SkyrimSE.exe") else "not running"
+    if paths.PLAIN:
+        report("INFO", "running", "game " + game)
+    else:
+        report(
+            "INFO", "running", "game %s, MO2 %s" % (game, "open" if paths.is_running("ModOrganizer.exe") else "closed")
+        )
 
 
 def check_masters():
@@ -95,6 +100,9 @@ def check_plugins(s):
 
 def check_skse():
     log = os.path.join(SKSE_DIR, "skse64.log")
+    if not paths.skse():
+        report("INFO", "skse", "SKSE isn't installed in the game folder: mods that need it won't run")
+        return
     if not os.path.exists(log):
         report("INFO", "skse", "no skse64.log yet")
         return
@@ -229,7 +237,9 @@ CONTENT = (".esp", ".esm", ".esl", ".bsa", ".nif", ".dds", ".pex", ".hkx", ".tri
 def check_overwrite():
     """Settings, logs and caches in overwrite are normal; game content there means a tool's output
     (xEdit, Nemesis, DynDOLOD, a generator) was never moved into its own mod."""
-    root = os.path.join(paths.MO2, "overwrite")
+    if paths.PLAIN:
+        return  # no overwrite folder without MO2
+    root = paths.OVERWRITE
     files = []
     for d, _dirs, names in os.walk(root):
         files += [os.path.relpath(os.path.join(d, n), root) for n in names]

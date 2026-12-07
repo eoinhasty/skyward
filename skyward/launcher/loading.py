@@ -84,7 +84,7 @@ def load_all():
             state["checks_at"] = datetime.datetime.now().isoformat()
 
     step("preparing (checks)", run_checks)
-    if cfg["check_updates"]:
+    if cfg["check_updates"] and not paths.PLAIN:  # Nexus ids come from MO2's meta.ini files
         step("mod updates", check_updates_later)
     set_state(modlist=step("modlist", build_modlist))
     with lock:
@@ -179,7 +179,15 @@ def check_updates_later():
 
 
 def build_modlist():
-    """Size of the modlist and its newest mod (by when its folder was made), for Home."""
+    """Size of the modlist and its newest mod (by when its folder was made), for Home. Without MO2 there are no
+    mod folders: the active plugins are counted instead."""
+    if paths.PLAIN:
+        try:
+            with open(os.path.join(paths.profile_dir(), "plugins.txt"), encoding="utf-8", errors="replace") as f:
+                active = sum(1 for line in f if line.startswith("*"))
+        except OSError:
+            active = 0
+        return {"plain": True, "autoload": bool(start_on_save.ini_path()), "plugins": active}
     names = paths.enabled_mods()
     newest, when = None, 0
     for n in names:
@@ -190,6 +198,7 @@ def build_modlist():
         if t > when:
             newest, when = n, t
     return {
+        "plain": False,  # True: no Mod Organizer (no profiles or Open Mod Organizer either)
         "autoload": bool(start_on_save.ini_path()),  # Start On Save: Continue loads the newest save
         "mods": len(names),
         "newest": newest,

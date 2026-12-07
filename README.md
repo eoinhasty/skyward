@@ -1,9 +1,9 @@
 # Skyward
 
-A launcher and save companion for modded Skyrim Special Edition, built around Mod Organizer 2 and SKSE.
+A launcher and save companion for modded Skyrim Special Edition, with or without Mod Organizer 2 and SKSE.
 
 Skyward opens before the game. It reads your newest save, checks your setup for problems that break
-saves, backs your saves up while you play, and starts the game through Mod Organizer.
+saves, backs your saves up while you play, and starts the game (through Mod Organizer, if you use it).
 
 - **Home** shows your character, your last session and what's next, with a Continue button. With
   [Start On Save](https://www.nexusmods.com/skyrimspecialedition/mods/50054) installed, Continue goes straight
@@ -15,8 +15,8 @@ saves, backs your saves up while you play, and starts the game through Mod Organ
 - **Atlas** maps every place you've found and cleared.
 - **Chronicle** is a diary of each play session, with its screenshots.
 - **Vault** keeps your save backups on another drive and restores any of them.
-- **Settings** chooses the Mod Organizer profile you play, among sound, look and launch options. Each
-  profile has its own saves, checks and folder in the vault.
+- **Settings** holds the sound, look and launch options. With Mod Organizer it also chooses the profile you
+  play; each profile has its own saves, checks and folder in the vault.
 
 | Home | Progress |
 | --- | --- |
@@ -31,12 +31,15 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 
 - Windows 10 or 11, with Microsoft Edge.
 - Python 3.12.
-- Skyrim Special Edition managed by Mod Organizer 2 (a portable or a global instance), with SKSE.
+- Skyrim Special Edition (Steam or GOG). Mod Organizer 2 (a portable or a global instance) and SKSE are
+  optional: without Mod Organizer, Skyward reads the game's own plugin list and starts SKSE, or the game
+  itself, from the game folder. Mod updates on Nexus are checked only with Mod Organizer.
 
 ## Setup
 
 1. Nothing to set by hand: the first time it starts, Skyward looks for Mod Organizer, the game (Steam or
-   GOG), your profile and its save folder, and asks you to check them and choose a backup folder. It
+   GOG), your profile and its save folder, and asks you to check them and choose a backup folder. Untick
+   "I use Mod Organizer" if your mods go straight into the game's Data folder. It
    keeps them in `paths.json`, and **Settings → Folders** changes them later. `paths.example.json` shows
    the keys, if you'd rather write the file yourself. It lives with the launcher's settings in
    `%APPDATA%\Skyward`, apart from the code, so updating Skyward never touches them.

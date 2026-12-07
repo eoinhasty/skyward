@@ -212,6 +212,49 @@ def test_setup_without_backups_needs_no_backup_folder(pc):
     assert c["backup"] is False
 
 
+def test_setup_without_mod_organizer_needs_only_the_game(pc):
+    from skyward.launcher import setup
+
+    tmp, _ = pc
+    c = setup.check({"use_mo2": False, "mo2": "", "game": make_game(tmp / "Skyrim"), "backups": str(tmp / "vault")})
+
+    assert c["ok"] is True, c["errors"]
+    assert c["profile"] is None and c["profiles"] == []
+    assert c["saves"] == os.path.join(str(tmp), "Documents", "My Games", "Skyrim Special Edition", "Saves")
+
+
+def test_setup_without_mod_organizer_saves_that_choice(pc, monkeypatch):
+    import sys
+
+    from skyward.launcher import setup
+
+    tmp, _ = pc
+    saved = {}
+    monkeypatch.setattr(sys, "argv", [a for a in sys.argv if a != "--dry-launch"])
+    monkeypatch.setattr(paths, "save_config", saved.update)
+    monkeypatch.setattr(setup, "SETTINGS_FILE", str(tmp / "settings.json"))
+    monkeypatch.setattr(setup, "restart_soon", lambda: None)
+    monkeypatch.setattr(setup, "log", lambda text: None)
+    body = {"use_mo2": False, "mo2": make_mo2(tmp / "MO2"), "game": make_game(tmp / "Skyrim"), "backup": False}
+
+    assert setup.apply(body)["ok"] is True
+    assert saved["mo2"] == "" and saved["game"] == str(tmp / "Skyrim")  # "": don't look for one next time
+
+
+def test_suggest_remembers_a_setup_without_mod_organizer(pc):
+    tmp, _ = pc
+    make_mo2(tmp / "MO2", game=make_game(tmp / "Skyrim"))
+
+    assert detect.suggest({"mo2": ""}, roots=[str(tmp)])["use_mo2"] is False
+    assert detect.suggest({}, roots=[str(tmp)])["use_mo2"] is True
+
+
+def test_the_games_own_plugin_list_is_under_local_appdata(pc):
+    tmp, _ = pc
+    assert detect.local_folder(make_game(tmp / "Steam")) == os.path.join(str(tmp), "AppData", "Skyrim Special Edition")
+    assert detect.local_folder(make_game(tmp / "GOG", gog=True)).endswith("Skyrim Special Edition GOG")
+
+
 def test_the_folder_dialog_never_opens_without_a_window(monkeypatch):
     from skyward.launcher import setup
 

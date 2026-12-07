@@ -99,3 +99,31 @@ def test_built_art_beside_the_code_moves_once(tmp_path, monkeypatch):
     assert (new / "game" / "fonts" / "books.ttf").read_text() == "old" and not (old / "game").exists()
     assert (new / "emblem.png").read_text() == "new" and (old / "emblem.png").exists()
     assert (old / "fonts").is_dir() and not (new / "fonts").exists()
+
+
+@pytest.fixture
+def plain(tmp_path, monkeypatch):
+    """Set up without Mod Organizer: a made-up game folder and the game's own folder under AppData."""
+    game = tmp_path / "Skyrim"
+    (game / "Data").mkdir(parents=True)
+    (game / "SkyrimSE.exe").write_bytes(b"")
+    monkeypatch.setattr(paths, "MO2", "")
+    monkeypatch.setattr(paths, "PLAIN", True)
+    monkeypatch.setattr(paths, "GAME", str(game))
+    monkeypatch.setattr(paths, "GAME_DATA", str(game / "Data"))
+    monkeypatch.setattr(paths, "GAME_LOCAL", str(tmp_path / "AppData" / "Skyrim Special Edition"))
+    monkeypatch.setattr(paths, "DOCS", str(tmp_path / "Documents" / "My Games" / "Skyrim Special Edition"))
+    return tmp_path
+
+
+def test_without_mod_organizer_the_game_keeps_the_plugin_list(plain):
+    assert paths.profile_dir() == str(plain / "AppData" / "Skyrim Special Edition")
+    assert paths.profiles() == [] and paths.enabled_mods() == []
+    assert paths.data_dirs() == [str(plain / "Skyrim" / "Data")]
+    assert paths.saves_dir() == str(plain / "Documents" / "My Games" / "Skyrim Special Edition" / "Saves")
+
+
+def test_without_mod_organizer_the_game_starts_through_skse_if_it_is_there(plain):
+    assert paths.game_command() == [str(plain / "Skyrim" / "SkyrimSE.exe")]
+    (plain / "Skyrim" / "skse64_loader.exe").write_bytes(b"")
+    assert paths.game_command() == [str(plain / "Skyrim" / "skse64_loader.exe")]
