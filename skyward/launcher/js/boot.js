@@ -1,4 +1,29 @@
 "use strict";
+/* A file the server turned away (busy starting up) leaves the page half-built, stuck on the intro or unstyled:
+   load it again, a few times at most. */
+{
+  const parts = [
+    "fitToWindow",
+    "renderNoSave",
+    "hash",
+    "holdIndex",
+    "renderChronicle",
+    "renderVault",
+    "fmtSetting",
+    "showRecap",
+    "mapXY",
+  ];
+  const whole =
+    parts.every((f) => typeof globalThis[f] === "function") &&
+    [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet);
+  const tries = +(sessionStorage.getItem("reloads") || 0);
+  if (!whole && tries < 5) {
+    sessionStorage.setItem("reloads", tries + 1);
+    setTimeout(() => location.reload(), 500 * (tries + 1));
+    throw new Error("page incomplete; reloading");
+  }
+  sessionStorage.removeItem("reloads");
+}
 /* ------------------------------------------------------------------ loop */
 async function poll() {
   const r = await api("/api/state");

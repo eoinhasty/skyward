@@ -247,6 +247,10 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # The window asks for some 30 files at once, one connection each. With the default queue of 5, Windows
+    # refuses the rest while the server is busy starting up, and the page comes up half-built.
+    request_queue_size = 128
+
     def handle_error(self, request, client_address):
         """A window closing mid-download is normal; anything else is logged in full (in launcher.log: stderr goes
         nowhere under pythonw)."""
