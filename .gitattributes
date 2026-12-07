@@ -7,3 +7,16 @@
 *.ttf binary
 *.ogg binary
 *.ess binary
+
+# Left out of the release zips (git archive): tests, the page's test hooks and the development tooling.
+# A clone has everything.
+/tests export-ignore
+/skyward/launcher/js/testing.js export-ignore
+/.github export-ignore
+/.githooks export-ignore
+/eslint.config.mjs export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/.prettierrc.json export-ignore
+/.prettierignore export-ignore
+/requirements-dev.txt export-ignore
