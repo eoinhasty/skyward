@@ -43,6 +43,19 @@ def open_window(url):
     )  # the menu music may start on its own
 
 
+class Adopted:
+    """The window a previous server opened, taken over after a restart (setup.py): known only by its process id."""
+
+    def __init__(self, pid):
+        self.pid = pid
+
+    def poll(self):
+        return None if paths.pid_alive(self.pid, "msedge.exe") else 0
+
+    def terminate(self):
+        paths.kill(pid=self.pid)
+
+
 def close_window():
     if edge_proc[0] is not None:
         try:
@@ -98,8 +111,8 @@ def open_thing(what):
             return {"ok": False, "error": "Mod Organizer is already open."}
         if "--dry-launch" not in sys.argv:
             subprocess.Popen(
-                [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", paths.PROFILE],
-                cwd=paths.MO2,
+                paths.mo2_command(),
+                cwd=os.path.dirname(paths.MO2_EXE),
                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
             )
         return {"ok": True}

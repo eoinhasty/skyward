@@ -26,7 +26,7 @@ DEFAULTS = {
     "keep_days": 14,  # checks and the vault
     "watch": True,
     "recap": True,  # while you play
-    "profile": "Default",  # the MO2 profile: its mods, saves and vault
+    "profile": paths.PROFILE,  # the MO2 profile: its mods, saves and vault ("Default", else the first there is)
 }
 CHOICES = {"backdrop": ["changing", "fixed"], "keep_days": [7, 14, 30, 60, 90]}
 RANGES = {"music_volume": (0, 100), "sfx_volume": (0, 100), "brightness": (40, 120)}

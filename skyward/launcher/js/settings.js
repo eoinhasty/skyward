@@ -227,6 +227,10 @@ $("#settings-reset").onclick = async () => {
     applySettings();
   }
 };
+$("#settings-folders").onclick = () => {
+  sfx("ok", 0.45);
+  location.href = "/setup.html"; // the first-run setup page; saving there restarts the launcher
+};
 applySettings(true);
 (async () => {
   try {

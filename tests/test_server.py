@@ -39,6 +39,7 @@ def profiles(tmp_path, monkeypatch):
     for name in ("Default", "Survival"):
         (tmp_path / name).mkdir()
         (tmp_path / name / "modlist.txt").write_text("")
+        (tmp_path / name / "settings.ini").write_text("[General]\nLocalSaves=true\n")
     (tmp_path / "Not a profile").mkdir()
     monkeypatch.setattr(paths, "PROFILES", str(tmp_path))
     monkeypatch.setattr(paths, "PROFILE", "Default")
