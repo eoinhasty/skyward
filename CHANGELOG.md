@@ -9,6 +9,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 ### Changed
 - Quieter by default: music at 30 and menu sounds at 60 (were 45 and 80). This is for new installs; an existing
   launcher keeps its volumes until you change them or reset the settings.
+- The menu sounds are levelled by how loud they sound, not by their loudest peak, when they're built: the
+  quest hover can be heard now, and Continue no longer booms over everything. Build them again to hear it
+  (`python -m skyward.launcher.build_assets`).
 
 ### Fixed
 - The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy

@@ -305,12 +305,48 @@ def emblem(height=512):
     print("emblem  no logo model found (a plain emblem is drawn instead)")
 
 
-PEAK = {"focus": -12.0, "skills_focus": -10.0, "quest_focus": -10.0, "prevnext": -9.0}  # soft ticks; default -4 dBFS
+# How loud each UI sound's loudest moment is made (momentary loudness, LUFS), by role: hover ticks soft, clicks
+# medium, the big moments (Continue, the skills opening) loudest. A sound's peak decides nothing here: some
+# are one sharp click with a faint tail, and levelling by peak left those too quiet to hear.
+LOUDNESS = {"focus": -28.0, "skills_focus": -28.0, "quest_focus": -28.0, "skills_enter": -17.0, "start": -17.0}
+LOUDNESS_DEFAULT = -21.0
+PEAK_CEILING = -1.0  # dBTP: no sound is raised so far that it clips
+SHORT_PEAK = -9.0  # dBFS for a sound too short to measure loudness on (under 0.4 s): the page-turn tick
+
+
+def loudness(ffmpeg, src):
+    """(loudest momentary loudness in LUFS or None if too short to measure, true peak in dBTP) of a sound."""
+    out = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            src,
+            "-af",
+            "ebur128=peak=true:metadata=1,ametadata=print:key=lavfi.r128.M",
+        ]
+        + ["-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    ).stderr
+    moments = [float(m) for m in re.findall(r"lavfi\.r128\.M=(-?[\d.]+)", out)]
+    loudest = max(moments, default=-120.0)
+    peaks = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", out)
+    return (loudest if loudest > -70 else None), (float(peaks[-1]) if peaks else 0.0)
+
+
+def sound_gain(name, loudest, peak):
+    """dB to add to a UI sound: up or down to its role's loudness, never past the peak ceiling."""
+    role = re.sub(r"\d+$", "", name)
+    if loudest is None:
+        return SHORT_PEAK - peak
+    return min(LOUDNESS.get(role, LOUDNESS_DEFAULT) - loudest, PEAK_CEILING - peak)
 
 
 def sounds():
-    """UI sounds peak-normalized per role (ticks quiet, selects medium) and the theme loudness-normalized,
-    so the volumes app.js asks for mean the same thing for every file."""
+    """UI sounds levelled by loudness per role (sound_gain) and the theme loudness-normalized, so the volumes
+    the page asks for mean the same thing for every file."""
     snd = skydata.BSA(os.path.join(GAME_DATA, "Skyrim - Sounds.bsa"))
     ffmpeg = shutil.which("ffmpeg")
     tmp = tempfile.mkdtemp()
@@ -322,15 +358,7 @@ def sounds():
         if out == "theme":
             filt = "loudnorm=I=-23:TP=-3:LRA=14"
         else:
-            probe = subprocess.run(
-                [ffmpeg, "-hide_banner", "-i", src, "-af", "volumedetect", "-f", "null", "-"],
-                capture_output=True,
-                text=True,
-            ).stderr
-            m = re.search(r"max_volume: (-?[\d.]+) dB", probe)
-            peak = float(m.group(1)) if m else 0.0
-            target = PEAK.get(re.sub(r"\d+$", "", out), -4.0)
-            filt = "volume=%.1fdB" % (target - peak)
+            filt = "volume=%.1fdB" % sound_gain(out, *loudness(ffmpeg, src))
         args = [
             ffmpeg,
             "-y",

@@ -223,7 +223,7 @@ function renderProgress(p, c) {
     p.groups
       .map((g) => `<div class="sky-row-label">The ${esc(g.name)}</div>${g.skills.map(starSign).join("")}`)
       .join("");
-  $$(".star-sign").forEach((el) => el.addEventListener("mouseenter", () => sfx("skills_focus", 0.45)));
+  $$(".star-sign").forEach((el) => el.addEventListener("mouseenter", () => sfx("skills_focus", 0.6)));
   SKILL_BY_NAME = Object.fromEntries(p.groups.flatMap((g) => g.skills).map((k) => [k.name, k]));
   $$(".star-sign.tree").forEach((el) => el.addEventListener("click", () => openTree(el.dataset.skill)));
   $("#level-num").textContent = c.level;
