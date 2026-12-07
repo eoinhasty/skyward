@@ -51,6 +51,8 @@ function atlasFit(anim) {
   atlasApply(anim);
 }
 function atlasShown() {
+  const map = $("#atlas-map");
+  if (!map.getAttribute("src")) map.src = map.dataset.src; // over a megabyte: loaded the first time the Atlas opens
   if (!AT.fitted) atlasFit(false);
 }
 function atlasLocal(e) {

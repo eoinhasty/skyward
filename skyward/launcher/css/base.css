@@ -169,6 +169,12 @@ body.deep #shade {
     transform: translateX(-6%) scale(1.08);
   }
 }
+/* the window is minimised or hidden: every animation holds still until it is shown again (boot.js) */
+body.asleep *,
+body.asleep *::before,
+body.asleep *::after {
+  animation-play-state: paused !important;
+}
 #bg {
   transition: opacity 1.2s;
 }
