@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.5.2 (2026-12-07)
+
 ### Added
 - Without a map (no terrain LOD from xLODGen) the Atlas says what it needs instead of staying blank, and without
   SkyUI's map art plain diamonds mark the places instead of broken pictures.
