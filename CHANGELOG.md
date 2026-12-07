@@ -19,6 +19,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   zip, whose files all share one date, the window kept the setup page for the launcher's address).
 - A game without mods (no plugins.txt yet) no longer fails two checks and blocks Continue: it loads only the
   game's own files, and the checks say so.
+- A save with no real save time no longer costs every Chronicle session its screenshots.
 
 ## 0.5.1 (2026-12-07)
 

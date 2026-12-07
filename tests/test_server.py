@@ -1,5 +1,6 @@
 """The launcher server's logic: settings validation, the update row, restoring from the vault and the vault list."""
 
+import datetime
 import io
 import json
 import logging
@@ -414,3 +415,14 @@ def test_the_log_and_thumbnails_move_out_of_the_reports_once(tmp_path, monkeypat
     (reports / "launcher.log").write_text("newer\n", encoding="utf-8")
     server_data.move_caches()  # one already there wins
     assert (local / "launcher.log").read_text(encoding="utf-8") == "old\n"
+
+
+def test_a_save_with_no_real_time_keeps_the_other_sessions_screenshots():
+    from skyward.launcher import server_data
+
+    blank = {"saved": "1601-01-01T00:00:00", "playtime": 60}  # what a save without a time reads as
+    real = {"saved": "2026-12-01T20:00:00", "playtime": 7200}
+    t = server_data.as_local(real["saved"]).replace(tzinfo=None)
+    shots = [(t - datetime.timedelta(minutes=10), "during.jpg")]
+    assert server_data.local_time(blank).startswith("1601-01-01")
+    assert server_data.session_shots([[blank], [real]], shots) == [[], ["during.jpg"]]
