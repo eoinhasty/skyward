@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Changed
+- Quieter by default: music at 30 and menu sounds at 60 (were 45 and 80). Volumes you've set yourself stay.
+
 ### Fixed
 - The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy
   starting up, Windows turned some of the page's files away. The launcher takes them all now, and a page that
