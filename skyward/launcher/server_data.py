@@ -5,6 +5,7 @@ import datetime
 import io
 import logging
 import os
+import shutil
 import struct
 import traceback
 import zlib
@@ -14,7 +15,17 @@ from ..saves import ess, save_backup, save_plan
 from ..saves import save_changes as sc
 from ..saves import save_report as sr
 
-LOG = os.path.join(sr.OUT_DIR, "launcher.log")
+# caches, this PC's own: in %LOCALAPPDATA%\Skyward, apart from the player's records in the reports folder
+LOG = os.path.join(paths.LOCAL, "launcher.log")
+THUMBS = os.path.join(paths.LOCAL, "thumbs")  # screenshots scaled for the Chronicle
+
+
+def move_caches():
+    """The log and the thumbnails kept in the reports folder before 0.5.2 move to LOG and THUMBS, once."""
+    for old, new in ((os.path.join(sr.OUT_DIR, "launcher.log"), LOG), (os.path.join(sr.OUT_DIR, "thumbs"), THUMBS)):
+        if os.path.exists(old) and not os.path.exists(new):
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            shutil.move(old, new)
 
 
 GROUPS = {
@@ -47,6 +58,7 @@ STAT_KEYS = [
 
 def log(msg):
     try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
         with open(LOG, "a", encoding="utf-8") as f:
             f.write("%s %s\n" % (datetime.datetime.now().strftime("%H:%M:%S"), msg))
     except OSError:
@@ -230,7 +242,6 @@ def parse_diff(lines):
 
 
 SHOT_DIRS = [os.path.join(paths.GAME, "Screenshots"), paths.GAME]  # Community Shaders' folder, then the game's own
-THUMBS = os.path.join(sr.OUT_DIR, "thumbs")
 shot_index = {}  # file name -> full path (only these may be served)
 
 

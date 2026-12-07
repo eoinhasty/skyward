@@ -392,3 +392,25 @@ def test_the_setup_has_a_page_of_its_own(monkeypatch, needs_setup):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_the_log_and_thumbnails_move_out_of_the_reports_once(tmp_path, monkeypatch):
+    from skyward.launcher import server_data
+
+    reports, local = tmp_path / "reports", tmp_path / "local"
+    (reports / "thumbs").mkdir(parents=True)
+    (reports / "thumbs" / "a_360.jpg").write_bytes(b"jpg")
+    (reports / "launcher.log").write_text("old\n", encoding="utf-8")
+    (reports / "Playthrough Log.md").write_text("mine", encoding="utf-8")
+    monkeypatch.setattr(server_data.sr, "OUT_DIR", str(reports))
+    monkeypatch.setattr(server_data, "LOG", str(local / "launcher.log"))
+    monkeypatch.setattr(server_data, "THUMBS", str(local / "thumbs"))
+
+    server_data.move_caches()
+    assert (local / "launcher.log").read_text(encoding="utf-8") == "old\n"
+    assert (local / "thumbs" / "a_360.jpg").exists() and not (reports / "thumbs").exists()
+    assert (reports / "Playthrough Log.md").exists()  # the player's records stay
+
+    (reports / "launcher.log").write_text("newer\n", encoding="utf-8")
+    server_data.move_caches()  # one already there wins
+    assert (local / "launcher.log").read_text(encoding="utf-8") == "old\n"
