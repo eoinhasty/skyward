@@ -102,6 +102,11 @@ def watchdog():
             os._exit(0)
 
 
+def diary_file():
+    """The written play log (Playthrough Log.md), there once a play session has been recorded."""
+    return os.path.join(sr.OUT_DIR, save_plan.DIARY)
+
+
 def open_thing(what):
     if what == "priority" and os.path.exists(PRIORITY_FILE):
         os.startfile(PRIORITY_FILE)
@@ -136,7 +141,7 @@ def open_thing(what):
     target = {
         "backups": save_backup.dest_dir(),
         "saves": paths.saves_dir(),
-        "diary": os.path.join(sr.OUT_DIR, save_plan.DIARY),
+        "diary": diary_file(),
     }.get(what)
     if target and os.path.exists(target):
         os.startfile(target)

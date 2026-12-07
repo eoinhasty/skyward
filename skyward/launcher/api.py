@@ -1,6 +1,7 @@
 """The HTTP side: the page's files and the JSON API (the routes are listed in server.py)."""
 
 import json
+import os
 import sys
 import threading
 import time
@@ -98,6 +99,7 @@ class Handler(SimpleHTTPRequestHandler):
             snap = appstate.snapshot()
             pw = sys.modules.get("prewarm")
             snap["prewarm"] = dict(pw.PROGRESS) if pw else None
+            snap["has_diary"] = os.path.isfile(desktop.diary_file())
             try:
                 snap["priorities"] = priorities()
             except Exception:

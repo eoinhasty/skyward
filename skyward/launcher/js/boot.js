@@ -14,6 +14,7 @@ async function poll() {
   renderJournal(S.journal);
   renderHomeRoad(S.journal);
   renderChronicle(S.chronicle);
+  $("#open-diary").hidden = !S.has_diary; // the written log appears after the first session
   renderVault(S.backups);
   renderModlist(S.modlist);
   const warming = !!(S.prewarm && S.prewarm.state === "running");

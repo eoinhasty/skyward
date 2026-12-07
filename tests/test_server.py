@@ -281,6 +281,29 @@ def test_the_resting_page_learns_when_the_game_has_closed(monkeypatch):
         srv.server_close()
 
 
+def test_the_written_log_is_offered_only_once_it_exists(tmp_path, monkeypatch):
+    from skyward.launcher import desktop
+
+    diary = tmp_path / "Playthrough Log.md"
+    monkeypatch.setattr(desktop, "diary_file", lambda: str(diary))
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def has_diary():
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/state" % port, timeout=5) as r:
+            return json.load(r)["has_diary"]
+
+    try:
+        assert has_diary() is False
+        diary.write_text("# log")
+        assert has_diary() is True
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_warnings_from_the_save_tools_reach_the_log(log_file):
     handler = server_data.LogHandler()
     logger = logging.getLogger("skyward.saves.skydata")
