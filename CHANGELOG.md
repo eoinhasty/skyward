@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.5.1 (2026-12-07)
+
 ### Fixed
 - The update checks (a newer Skyward on GitHub, mod updates on Nexus) work on PCs where Python couldn't check
   the site's certificate: they ask through Windows' own curl instead of failing quietly.
