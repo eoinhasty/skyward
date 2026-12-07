@@ -108,6 +108,9 @@ only takes merges.
 
 Skyward is released under the MIT License (see `LICENSE`).
 
+Skyward is a fan-made tool, not affiliated with or endorsed by Bethesda Softworks or ZeniMax Media. The Elder
+Scrolls, Skyrim and their logos are trademarks of ZeniMax Media Inc. Skyward includes none of the game's files.
+
 ## Credits
 
 The Cinzel font is used under the SIL Open Font License (`skyward/launcher/assets/fonts/OFL.txt`).
