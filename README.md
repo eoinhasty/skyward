@@ -33,12 +33,20 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 ## Requirements
 
 - Windows 10 or 11, with Microsoft Edge.
-- Python 3.12.
+- Python 3.12, with Pillow, numpy and fontTools (`pip install -r requirements.txt`).
+- [ffmpeg](https://ffmpeg.org) on the PATH, once, to build the launcher's sounds from the game's (step 2 of
+  Setup), for example `winget install Gyan.FFmpeg`.
 - Skyrim Special Edition (Steam or GOG). Mod Organizer 2 (a portable or a global instance) and SKSE are
   optional: without Mod Organizer, Skyward reads the game's own plugin list and starts SKSE, or the game
   itself, from the game folder. Mod updates on Nexus are checked only with Mod Organizer.
 
 ## Setup
+
+In Skyward's folder, install the libraries it uses, once:
+
+```
+pip install -r requirements.txt
+```
 
 1. Nothing to set by hand: the first time it starts, Skyward looks for Mod Organizer, the game (Steam or
    GOG), your profile and its save folder, and asks you to check them and choose a backup folder. Untick

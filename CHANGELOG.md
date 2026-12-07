@@ -25,6 +25,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   tools looked there after the mods.
 - A save with no real save time no longer stops the Chronicle from loading.
 - The window's icon keeps the emblem's shape; Windows used to stretch it sideways on the taskbar.
+- The libraries Skyward needs (Pillow, numpy, fontTools) are listed in `requirements.txt` and installed by
+  `pip install .`, which also takes the setup page along now; the README says to install them, and ffmpeg.
 
 ## 0.4.0 (2026-12-07)
 

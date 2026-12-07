@@ -9,6 +9,7 @@ description = "Launcher and save companion for modded Skyrim SE"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
+dependencies = ["Pillow>=10", "numpy>=2", "fonttools>=4.40"]  # also in requirements.txt
 
 # `python -m skyward.launcher` from this folder works without installing; `pip install -e .` adds these
 [project.gui-scripts]
@@ -21,7 +22,7 @@ version = {attr = "skyward.__version__"}
 include = ["skyward*"]
 
 [tool.setuptools.package-data]
-"skyward.launcher" = ["index.html", "smoke.js", "js/*", "css/*", "assets/**/*"]
+"skyward.launcher" = ["*.html", "smoke.js", "js/*", "css/*", "assets/**/*"]
 
 [tool.ruff]
 line-length = 120
