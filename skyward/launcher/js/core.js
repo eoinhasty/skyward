@@ -426,6 +426,9 @@ async function play(force, menu = false) {
         api(r.watch ? "/api/hide" : "/api/quit", {});
         window.close();
       }, 5200);
+    else if (r.watch)
+      // staying open behind the game: swap the page for a small one until the game closes (resting.html)
+      setTimeout(() => location.replace("resting.html"), 5200);
     else
       setTimeout(() => {
         hideOverlay();

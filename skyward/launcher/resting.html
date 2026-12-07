@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyrim</title>
+<link rel="icon" href="assets/emblem.png">
+<!-- While Skyrim runs with the launcher left open: this small page stands in for the full one, so the map,
+     music and pictures aren't held in memory behind the game. The server keeps backing the saves up; when the
+     game closes, the full launcher comes back with the recap. -->
+<style>
+@font-face {
+  font-family: "Cinzel";
+  src: url("assets/fonts/Cinzel.ttf") format("truetype");
+}
+html, body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(ellipse at center, #1b1d22 0%, #0b0c0f 70%);
+  color: #d8cfbd;
+  font-family: "Cinzel", Georgia, serif;
+  letter-spacing: 0.04em;
+}
+h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: normal;
+}
+p {
+  margin: 0;
+  color: #9a9384;
+  font-size: 15px;
+}
+button {
+  margin-top: 14px;
+  padding: 8px 22px;
+  border: 1px solid #6d6553;
+  background: transparent;
+  color: #d8cfbd;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: #d8cfbd;
+}
+</style>
+</head>
+<body>
+  <h1>Skyrim is running</h1>
+  <p id="note">Saves backed up as you play</p>
+  <button id="open">Open the launcher</button>
+<script>
+"use strict";
+const full = () => location.replace("/#continue");
+document.getElementById("open").onclick = full;
+// every request is also the heartbeat that keeps the server going
+setInterval(async () => {
+  try {
+    const r = await (await fetch("/api/running")).json();
+    if (!r.watching && !r.game_running) full(); // the game has closed
+  } catch {
+    document.getElementById("note").textContent = "The launcher service stopped.";
+  }
+}, 2000);
+</script>
+</body>
+</html>
