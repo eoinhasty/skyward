@@ -5,6 +5,7 @@ import io
 import json
 import logging
 import os
+import socket
 import sys
 import threading
 import urllib.error
@@ -426,3 +427,20 @@ def test_a_save_with_no_real_time_keeps_the_other_sessions_screenshots():
     shots = [(t - datetime.timedelta(minutes=10), "during.jpg")]
     assert server_data.local_time(blank).startswith("1601-01-01")
     assert server_data.session_shots([[blank], [real]], shots) == [[], ["during.jpg"]]
+
+
+def test_a_busy_server_still_takes_every_file_of_the_page():
+    """The window asks for its ~30 files at once; none may be turned away before the server gets to them."""
+    srv = api.Server(("127.0.0.1", 0), api.Handler)  # not serving yet: as when it is busy starting up
+    port = srv.server_address[1]
+    socks = []
+    try:
+        for _ in range(40):
+            s = socket.create_connection(("127.0.0.1", port), timeout=5)
+            socks.append(s)
+            s.sendall(b"GET / HTTP/1.0\r\n\r\n")
+    finally:
+        for s in socks:
+            s.close()
+        srv.server_close()
+    assert len(socks) == 40

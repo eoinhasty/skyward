@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Fixed
+- The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy
+  starting up, Windows turned some of the page's files away. The launcher takes them all now, and a page that
+  still misses one loads again by itself.
+
 ## 0.5.2 (2026-12-07)
 
 ### Added
