@@ -526,3 +526,20 @@ def test_a_restart_gets_the_port_back_once_the_old_server_has_gone(monkeypatch):
 
 def test_a_test_run_keeps_its_own_log():
     assert os.path.basename(server_data.LOG) == "launcher.dry.log"  # conftest runs these as --dry-launch
+
+
+def test_the_page_asking_for_the_state_lets_the_heavy_work_start(monkeypatch):
+    """The game-file read waits for this: until then the page is still fetching its own files."""
+    monkeypatch.setattr(appstate, "page_ready", threading.Event())
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        urllib.request.urlopen("http://127.0.0.1:%d/api/settings" % port, timeout=5).read()
+        assert not appstate.page_ready.is_set()
+        urllib.request.urlopen("http://127.0.0.1:%d/api/state" % port, timeout=5).read()
+        assert appstate.page_ready.is_set()
+    finally:
+        srv.shutdown()
+        srv.server_close()

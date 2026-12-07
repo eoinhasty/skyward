@@ -14,6 +14,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   (`python -m skyward.launcher.build_assets`).
 - A test run (`--dry-launch`, the self-test, the unit tests) writes to its own `launcher.dry.log`, as it keeps
   its own settings; `launcher.log` holds only your launcher's.
+- The game files are read into Windows' cache once the window has loaded, not at the same moment.
 
 ### Fixed
 - The window no longer sticks on "press any key" or opens unstyled now and then: while the launcher was busy
@@ -22,6 +23,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - Starting Skyward while it is already open brings its window to the front (restored if minimised) instead of
   starting a second launcher with a second window. Windows let both use the same port, so requests could also
   go to the wrong one.
+- The "Warming game files" progress at the foot of the window shows again.
 
 ## 0.5.2 (2026-12-07)
 

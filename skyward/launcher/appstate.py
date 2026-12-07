@@ -33,6 +33,7 @@ state = {
 }
 lock = threading.Lock()
 cache = {"thumb": None}
+page_ready = threading.Event()  # the page has all its files and asks for the state: heavy start-up work may begin
 
 
 def set_state(**kw):

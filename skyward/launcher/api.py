@@ -145,8 +145,9 @@ class Handler(SimpleHTTPRequestHandler):
                 }
             )
         if self.path.startswith("/api/state"):
+            appstate.page_ready.set()
             snap = appstate.snapshot()
-            pw = sys.modules.get("prewarm")
+            pw = sys.modules.get("skyward.launch.prewarm")  # only once it has been started
             snap["prewarm"] = dict(pw.PROGRESS) if pw else None
             snap["has_diary"] = os.path.isfile(desktop.diary_file())
             try:
