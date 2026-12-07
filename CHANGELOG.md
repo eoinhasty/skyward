@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.5.3 (2026-12-07)
+
 ### Changed
 - Quieter by default: music at 30 and menu sounds at 60 (were 45 and 80). This is for new installs; an existing
   launcher keeps its volumes until you change them or reset the settings.
