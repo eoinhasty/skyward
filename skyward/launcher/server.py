@@ -49,7 +49,7 @@ if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.p
     sys.argv.append("--dry-launch")
 
 from .. import paths  # noqa: E402
-from . import api, demo, desktop, game, loading, setup  # noqa: E402
+from . import api, appstate, demo, desktop, game, loading, setup  # noqa: E402
 from .appstate import PORT  # noqa: E402
 from .server_data import LogHandler, log, move_caches  # noqa: E402
 
@@ -126,10 +126,16 @@ def main():
         loading.start_loading()
         threading.Thread(target=game.keeper, daemon=True).start()
     if ("--dry-launch" not in sys.argv or "--prewarm" in sys.argv) and not paths.is_running("SkyrimSE.exe"):
-        # read the game's archives into Windows' file cache: first launch after a restart ~20 s faster
+        # read the game's archives into Windows' file cache: first launch after a restart ~20 s faster. Once the
+        # window has its page (or after 30 s): reading 20-odd GB at once slowed the server enough to lose files.
         from ..launch import prewarm
 
-        threading.Thread(target=lambda: prewarm.warm(log=log), daemon=True).start()
+        def warm_later():
+            appstate.page_ready.wait(30)
+            time.sleep(2)
+            prewarm.warm(log=log)
+
+        threading.Thread(target=warm_later, daemon=True).start()
     if "--no-window" not in sys.argv:
         start_window(url)
     server.serve_forever()
