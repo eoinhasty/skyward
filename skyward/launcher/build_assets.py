@@ -1,7 +1,7 @@
 r"""Extract the launcher's game assets from your own Skyrim install: interface fonts, UI sounds and the menu music.
 
 Run:  python -m skyward.launcher.build_assets        (needs fontTools and ffmpeg; about 20 s)
-Writes launcher\assets\game\ (fonts\*.ttf, sfx\*.ogg). These come from your copy of the game and are for this
+Writes %LOCALAPPDATA%\Skyward\assets (game\fonts\*.ttf, game\sfx\*.ogg, the map, bg\). These come from your copy of the game and are for this
 launcher on this PC only - don't share them.
 
 Fonts live in Interface\fonts_en.swf as Flash DefineFont3 glyph outlines (quadratic curves, 20480 units per em,
@@ -16,11 +16,10 @@ import subprocess
 import tempfile
 import zlib
 
-from ..paths import GAME_DATA
+from ..paths import ASSETS, GAME_DATA
 from ..saves import skydata
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "assets", "game")
+OUT = os.path.join(ASSETS, "game")
 FONTS = {  # SWF font name (as in DefineFontName) -> (css family, weight, file)
     "Futura Condensed Light": ("Skyrim Futura", 300, "futura-light.ttf"),
     "Futura Condensed Medium": ("Skyrim Futura", 500, "futura-medium.ttf"),
@@ -324,7 +323,7 @@ def backgrounds():
     from PIL import Image, ImageEnhance, ImageStat
 
     game = os.path.dirname(GAME_DATA)
-    dst_dir = os.path.join(HERE, "assets", "bg")
+    dst_dir = os.path.join(ASSETS, "bg")
     os.makedirs(dst_dir, exist_ok=True)
     for n in BACKGROUNDS:
         src = os.path.join(game, "ScreenShot%d.png" % n)

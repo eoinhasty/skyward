@@ -83,16 +83,20 @@ def main():
             start_window(url)
         server.serve_forever()
         return
+    try:
+        paths.move_old_assets()  # built art beside the code (before 0.4.0) goes to %LOCALAPPDATA%\Skyward
+    except OSError:
+        log("could not move the built art: " + traceback.format_exc())
     if demo.ON:  # nothing to read or build: demo.py answers for the saves and the game files
         pass
-    elif not os.path.exists(os.path.join(HERE, "assets", "game", "sfx", "theme.ogg")):
+    elif not os.path.exists(os.path.join(paths.ASSETS, "game", "sfx", "theme.ogg")):
         try:  # fonts and sounds come from the player's own game files; rebuild them if missing
             from . import build_assets
 
             build_assets.main()
         except Exception:
             log("asset build failed: " + traceback.format_exc())
-    elif not os.path.exists(os.path.join(HERE, "assets", "game", "map", "markers", "4.svg")):
+    elif not os.path.exists(os.path.join(paths.ASSETS, "game", "map", "markers", "4.svg")):
         try:  # the atlas came later: build just the map and its markers
             from . import build_assets
 

@@ -1,6 +1,7 @@
 # Everything taken from the player's own copy of Skyrim stays on their PC: fonts, sounds,
 # music, the map and the loading-screen backdrops (skyward/launcher/build_assets.py makes them),
-# plus Bethesda's emblem. Never commit game files.
+# plus Bethesda's emblem. Never commit game files. They're built in %LOCALAPPDATA%\Skyward\assets now;
+# still ignored here until an old copy moves.
 skyward/launcher/assets/game/
 skyward/launcher/assets/bg/
 skyward/launcher/assets/emblem.png

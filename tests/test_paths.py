@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -57,3 +58,44 @@ def test_a_file_already_in_the_data_folder_wins(tmp_path, monkeypatch):
 def test_the_data_folder_is_apart_from_the_code():
     assert not paths.DATA.startswith(paths.ROOT)
     assert not paths.CONFIG_FILE.startswith(paths.ROOT)
+
+
+# ------------------------------------------------------------------ built art and the window's profile
+def test_built_art_lives_apart_from_the_code():
+    assert not paths.LOCAL.startswith(paths.ROOT) and paths.ASSETS.startswith(paths.LOCAL)
+
+
+@pytest.mark.parametrize("rel", ["game/fonts/books.ttf", "bg/bg0.jpg", "emblem.png", "fog.png"])
+def test_built_files_are_found_in_the_local_folder(rel):
+    assert paths.asset(rel) == os.path.join(paths.ASSETS, *rel.split("/"))
+
+
+@pytest.mark.parametrize("rel", ["fonts/Cinzel.ttf", "", "../paths.json", "c:/x/game", "..\\game"])
+def test_the_rest_is_not_built(rel):
+    assert paths.asset(rel) is None
+
+
+def test_nothing_climbs_out_of_the_built_folder():
+    game = os.path.join(paths.ASSETS, "game")
+    assert paths.asset("game/../../paths.json") == os.path.join(game, "paths.json")
+    assert paths.asset("game/c:/secret") == os.path.join(game, "secret")
+    assert paths.asset("game/a\\..\\..\\b") == game
+
+
+def test_built_art_beside_the_code_moves_once(tmp_path, monkeypatch):
+    old = tmp_path / "skyward" / "launcher" / "assets"
+    (old / "game" / "fonts").mkdir(parents=True)
+    (old / "game" / "fonts" / "books.ttf").write_text("old")
+    (old / "fonts").mkdir()  # Cinzel, part of the code: stays
+    (old / "emblem.png").write_text("old")
+    new = tmp_path / "Local" / "assets"
+    new.mkdir(parents=True)
+    (new / "emblem.png").write_text("new")
+    monkeypatch.setattr(paths, "ROOT", str(tmp_path))
+    monkeypatch.setattr(paths, "ASSETS", str(new))
+
+    paths.move_old_assets()
+
+    assert (new / "game" / "fonts" / "books.ttf").read_text() == "old" and not (old / "game").exists()
+    assert (new / "emblem.png").read_text() == "new" and (old / "emblem.png").exists()
+    assert (old / "fonts").is_dir() and not (new / "fonts").exists()
