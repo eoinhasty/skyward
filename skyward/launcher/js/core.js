@@ -70,9 +70,9 @@ const changed = (key, val) => {
 const CFG = Object.assign(
   {
     music: true,
-    music_volume: 45,
+    music_volume: 30,
     sfx: true,
-    sfx_volume: 80,
+    sfx_volume: 60,
     intro: true,
     smoke: true,
     backdrop: "changing",
@@ -138,7 +138,7 @@ function sfx(name, vol = 0.55) {
   const pick = SFX[pool[Math.floor(Math.random() * pool.length)]];
   if (!pick) return;
   const a = pick.cloneNode();
-  a.volume = Math.min(1, (vol * CFG.sfx_volume) / 80);
+  a.volume = Math.min(1, (vol * CFG.sfx_volume) / 80); // 80: each sound at the level its call gives
   a.play().catch(() => {});
 }
 let lastFocusSound = 0;

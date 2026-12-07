@@ -12,9 +12,9 @@ _NAME = "settings.dry.json" if "--dry-launch" in sys.argv else "settings.json"  
 SETTINGS_FILE = paths.data_file(_NAME, os.path.join(HERE, _NAME))
 DEFAULTS = {
     "music": True,
-    "music_volume": 45,
+    "music_volume": 30,
     "sfx": True,
-    "sfx_volume": 80,  # sound
+    "sfx_volume": 60,  # sound
     "intro": True,
     "smoke": True,
     "backdrop": "changing",
