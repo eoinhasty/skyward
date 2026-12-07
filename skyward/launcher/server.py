@@ -1,8 +1,10 @@
 r"""Skyrim launcher: a local web app in a frameless Edge window (desktop shortcut "Play Skyrim").
 
-Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--demo] [--port=N] [--prewarm] [--version]
+Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dry-launch] [--demo] [--setup] [--port=N] [--prewarm] [--version]
   --dry-launch: never start the game, use settings.dry.json, skip the file-cache prewarm unless --prewarm
   --demo: an invented character and world instead of your saves and game files (demo.py); implies --dry-launch
+  --setup: the first-run setup page (setup.py), as when paths.json is missing or its folders are gone
+  --reopened, --edge-pid=N: used by the setup's restart to take over the window already open
 Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the save tools:
   GET  /api/state      everything loaded so far (character, progress, chronicle, preflight, journal, backups)
   GET  /api/thumb.png  the newest save's own screenshot (the one the in-game load menu shows)
@@ -15,6 +17,10 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/hide       close the window but keep watching the game (after a launch)
   GET  /api/running    {"watching", "game_running"}: the resting page's heartbeat while the game runs
   GET  /api/shot?n=NAME&w=PX   one of your screenshots, scaled (thumbnails cached in saves_report/thumbs)
+  GET  /api/setup      the folders set now and every candidate found (setup.html)
+  POST /api/setup/check  {"mo2", "game", "profile", "backups"}: what's wrong with them, the profiles, the save folder
+  POST /api/setup      the same, saved to paths.json; the server restarts on the same port
+  POST /api/pick-folder  {"start", "title"}: Windows' folder dialog -> {"path"} (never with --no-window)
   GET  /api/settings   the launcher settings (settings.json next to this file, defaults filled in)
   POST /api/settings   {"key": value, ...} changes some of them; {"reset": true} restores the defaults
 Second start while one runs: just opens another window on the running server.
@@ -42,23 +48,41 @@ if "--demo" in sys.argv and "--dry-launch" not in sys.argv:  # before settings.p
     sys.argv.append("--dry-launch")
 
 from .. import paths  # noqa: E402
-from . import api, demo, desktop, game, loading  # noqa: E402
+from . import api, demo, desktop, game, loading, setup  # noqa: E402
 from .appstate import PORT  # noqa: E402
 from .server_data import LogHandler, log  # noqa: E402
 
 
+def bind():
+    """The server on our port; None if another launcher has it. After a setup restart (--reopened) the old
+    server may still be letting go of the port, so keep trying for a while."""
+    until = time.time() + (15 if "--reopened" in sys.argv else 0)
+    while True:
+        try:
+            return api.Server(("127.0.0.1", PORT), api.Handler)
+        except OSError:
+            if time.time() > until:
+                return None
+            time.sleep(0.25)
+
+
 def main():
     url = "http://127.0.0.1:%d/" % PORT
-    try:
-        server = api.Server(("127.0.0.1", PORT), api.Handler)
-    except OSError:  # already running: just open another window on it (never when asked for no window)
-        if "--no-window" not in sys.argv:
+    server = bind()
+    if server is None:  # already running: just open another window on it (never when asked for no window)
+        if "--no-window" not in sys.argv and "--reopened" not in sys.argv:
             desktop.open_window(url)
         return
-    log("launcher started" + (" (demo)" if demo.ON else ""))
+    setup.ON = setup.ON or (not demo.ON and not paths.configured())
+    log("launcher started" + (" (demo)" if demo.ON else " (setup)" if setup.ON else ""))
     handler = LogHandler()
     handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
     logging.getLogger("skyward").addHandler(handler)
+    if setup.ON:  # the folders come first: nothing to read, build or watch until they're set
+        if "--no-window" not in sys.argv:
+            start_window(url)
+        server.serve_forever()
+        return
     if demo.ON:  # nothing to read or build: demo.py answers for the saves and the game files
         pass
     elif not os.path.exists(os.path.join(HERE, "assets", "game", "sfx", "theme.ogg")):
@@ -90,10 +114,19 @@ def main():
 
         threading.Thread(target=lambda: prewarm.warm(log=log), daemon=True).start()
     if "--no-window" not in sys.argv:
-        desktop.edge_proc[0] = desktop.open_window(url)
-        desktop.last_ping[0] = time.time() + 20  # give the window time to come up
-        threading.Thread(target=desktop.watchdog, daemon=True).start()
+        start_window(url)
     server.serve_forever()
+
+
+def start_window(url):
+    """Open the window, or after a setup restart take over the one already open; then watch its heartbeat."""
+    if "--reopened" in sys.argv:
+        pid = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--edge-pid=")), "")
+        desktop.edge_proc[0] = desktop.Adopted(int(pid)) if pid.isdigit() else None
+    else:
+        desktop.edge_proc[0] = desktop.open_window(url)
+    desktop.last_ping[0] = time.time() + 20  # give the window time to come up
+    threading.Thread(target=desktop.watchdog, daemon=True).start()
 
 
 if __name__ == "__main__":

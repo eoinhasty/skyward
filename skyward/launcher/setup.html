@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyward setup</title>
+<link rel="icon" href="assets/emblem.png">
+<!-- First-run setup (setup.py): the folders Skyward needs, filled in from what it found. Saving restarts the
+     server on the same port and this window reloads into the launcher. Settings can open it again. -->
+<style>
+@font-face {
+  font-family: "Cinzel";
+  src: url("assets/fonts/Cinzel.ttf") format("truetype");
+}
+html, body {
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  display: flex;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #1b1d22 0%, #0b0c0f 70%) fixed;
+  color: #d8cfbd;
+  font-family: Georgia, serif;
+}
+main {
+  width: min(720px, 92vw);
+  padding: 48px 0;
+}
+h1 {
+  margin: 0 0 6px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 30px;
+  font-weight: normal;
+  letter-spacing: 0.04em;
+}
+.lead {
+  margin: 0 0 28px;
+  color: #9a9384;
+}
+label {
+  display: block;
+  margin: 22px 0 6px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+input, select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #4a4538;
+  background: #121317;
+  color: #d8cfbd;
+  font: 14px Consolas, monospace;
+}
+input:focus, select:focus {
+  border-color: #b9ad92;
+  outline: none;
+}
+.hint, .err, .value {
+  margin-top: 5px;
+  font-size: 13px;
+}
+.hint { color: #8a8475; }
+.err { color: #e0876a; }
+.value {
+  color: #b9ad92;
+  font-family: Consolas, monospace;
+  word-break: break-all;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 34px;
+}
+button {
+  padding: 8px 24px;
+  border: 1px solid #6d6553;
+  background: transparent;
+  color: #d8cfbd;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: #d8cfbd; }
+button:disabled { opacity: 0.45; cursor: default; }
+#status { color: #9a9384; font-size: 14px; }
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row input { flex: 1; }
+.browse {
+  padding: 6px 14px;
+  font-size: 12px;
+}
+label.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 28px;
+  cursor: pointer;
+}
+label.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #b9ad92;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up Skyward</h1>
+  <p class="lead" id="lead">Looking for Mod Organizer and the game…</p>
+
+  <form id="form" autocomplete="off" hidden>
+    <label for="mo2">Mod Organizer folder</label>
+    <div class="row">
+      <input id="mo2" list="mo2-found" spellcheck="false">
+      <button type="button" class="browse" data-for="mo2" data-title="The Mod Organizer folder">Browse</button>
+    </div>
+    <datalist id="mo2-found"></datalist>
+    <div class="hint">The folder with its profiles and mods.</div>
+    <div class="err" id="mo2-err"></div>
+
+    <label for="game">Game folder</label>
+    <div class="row">
+      <input id="game" list="game-found" spellcheck="false">
+      <button type="button" class="browse" data-for="game" data-title="The game folder (with SkyrimSE.exe)">Browse</button>
+    </div>
+    <datalist id="game-found"></datalist>
+    <div class="hint">The folder with SkyrimSE.exe.</div>
+    <div class="err" id="game-err"></div>
+
+    <label for="profile">Mod Organizer profile</label>
+    <select id="profile"></select>
+    <div class="hint">The one you play. Settings can change it later.</div>
+
+    <label>Saves</label>
+    <div class="value" id="saves">-</div>
+    <div class="hint">Where the game writes your saves: Skyward reads your newest one from here.</div>
+
+    <label class="check"><input type="checkbox" id="backup"> Back up my saves</label>
+    <div class="hint">The game itself keeps only a few autosaves and quicksaves, overwriting the oldest. With this on,
+      Skyward copies every new save as you play, so a broken save is never the end of a run. Settings can turn it off.</div>
+    <div id="backups-box">
+      <label for="backups">Backup folder</label>
+      <div class="row">
+        <input id="backups" spellcheck="false">
+        <button type="button" class="browse" data-for="backups" data-title="The folder for save backups">Browse</button>
+      </div>
+      <div class="hint">Another drive keeps them safe if this one fails.</div>
+      <div class="err" id="backups-err"></div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" id="save">Save and continue</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+      <span id="status"></span>
+    </div>
+  </form>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const FIELDS = ["mo2", "game", "backups"];
+let started = 0, timer = 0, seq = 0;
+
+const values = () => ({
+  mo2: $("mo2").value, game: $("game").value, profile: $("profile").value,
+  backup: $("backup").checked, backups: $("backups").value,
+});
+const showBackups = () => ($("backups-box").hidden = !$("backup").checked);
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+function fillList(id, items) {
+  $(id).replaceChildren(...items.map((v) => Object.assign(document.createElement("option"), { value: v })));
+}
+
+function show(c) {
+  for (const f of FIELDS) $(f + "-err").textContent = (c.errors && c.errors[f]) || "";
+  const pick = c.profile || $("profile").value;
+  $("profile").replaceChildren(...(c.profiles || []).map((p) => Object.assign(document.createElement("option"), { value: p, textContent: p })));
+  if (pick) $("profile").value = pick;
+  $("saves").textContent = c.saves || "-";
+  $("save").disabled = !c.ok;
+}
+
+async function check() {
+  const mine = ++seq;
+  const c = await post("/api/setup/check", values());
+  if (mine === seq) show(c); // an older answer never overwrites a newer one
+}
+
+function soon() {
+  clearTimeout(timer);
+  timer = setTimeout(check, 300);
+}
+
+async function start() {
+  const s = await (await fetch("/api/setup")).json();
+  started = s.started;
+  $("mo2").value = s.mo2 || "";
+  $("game").value = s.game || "";
+  $("backups").value = s.backups || "";
+  $("backup").checked = s.backup !== false;
+  showBackups();
+  fillList("mo2-found", s.found.mo2);
+  fillList("game-found", s.found.game);
+  if (s.profile) show({ profiles: s.profiles, profile: s.profile, saves: s.saves, ok: false });
+  const found = [s.mo2 && "Mod Organizer", s.game && "the game"].filter(Boolean);
+  $("lead").textContent = found.length
+    ? "Found " + found.join(" and ") + ". Check the folders below, then save."
+    : "Nothing found yet: fill in the folders below.";
+  $("cancel").hidden = !s.configured || s.setup;
+  $("form").hidden = false;
+  await check();
+}
+
+// after saving, the server restarts on the same port; reload once the new one answers
+async function waitForRestart() {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const s = await (await fetch("/api/setup")).json();
+      if (s.started !== started) return location.replace("/");
+    } catch {
+      // the old server has gone and the new one isn't up yet
+    }
+  }
+  $("status").textContent = "The launcher didn't come back. Start it again from its shortcut.";
+}
+
+for (const f of FIELDS) $(f).addEventListener("input", soon);
+$("profile").addEventListener("change", check);
+$("backup").addEventListener("change", () => {
+  showBackups();
+  check();
+});
+for (const b of document.querySelectorAll(".browse")) {
+  b.onclick = async () => {
+    const field = $(b.dataset.for);
+    b.disabled = true;
+    try {
+      const r = await post("/api/pick-folder", { start: field.value, title: b.dataset.title });
+      if (r.path) {
+        field.value = r.path;
+        check();
+      } else if (r.error) {
+        $("status").textContent = r.error;
+      }
+    } finally {
+      b.disabled = false;
+    }
+  };
+}
+$("cancel").onclick = () => location.replace("/#settings");
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("save").disabled = true;
+  $("status").textContent = "Saving…";
+  const r = await post("/api/setup", values());
+  if (r.error) {
+    $("status").textContent = r.error;
+    $("save").disabled = false;
+  } else if (!r.ok) {
+    show(r);
+    $("status").textContent = "";
+  } else if (r.dry) {
+    $("status").textContent = "Test run: nothing was saved.";
+    $("save").disabled = false;
+  } else {
+    $("status").textContent = "Starting the launcher…";
+    waitForRestart();
+  }
+};
+// every request is also the heartbeat that keeps the server going
+setInterval(() => fetch("/api/ping", { method: "POST", body: "{}" }).catch(() => {}), 2000);
+start();
+</script>
+</body>
+</html>

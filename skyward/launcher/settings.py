@@ -23,10 +23,11 @@ DEFAULTS = {
     "warn_gate": True,
     "close_after_launch": True,  # launching
     "check_updates": True,
+    "backup": True,
     "keep_days": 14,  # checks and the vault
     "watch": True,
     "recap": True,  # while you play
-    "profile": "Default",  # the MO2 profile: its mods, saves and vault
+    "profile": paths.PROFILE,  # the MO2 profile: its mods, saves and vault ("Default", else the first there is)
 }
 CHOICES = {"backdrop": ["changing", "fixed"], "keep_days": [7, 14, 30, 60, 90]}
 RANGES = {"music_volume": (0, 100), "sfx_volume": (0, 100), "brightness": (40, 120)}
@@ -73,6 +74,7 @@ def save_settings(changes, reset=False):
 
 def apply_settings(cfg):
     save_backup.KEEP_DAYS = cfg["keep_days"]
+    save_backup.ENABLED = cfg["backup"]
     if cfg["profile"] != paths.PROFILE:  # another profile: other mods, so forget what was read from the last one
         paths.PROFILE = cfg["profile"]
         skydata.forget()

@@ -33,7 +33,7 @@ def restore_save(name):
             "ok": False,
             "error": "A different save with that name is already in the save folder, so nothing was changed.",
         }
-    appstate.backup_saves()
+    appstate.backup_saves(force=True)  # the page promises the current saves are kept first
     cos_src, cos_dst = os.path.splitext(src)[0] + ".skse", os.path.splitext(dst)[0] + ".skse"
     if not os.path.exists(dst):
         if os.path.exists(cos_src):

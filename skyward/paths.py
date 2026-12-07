@@ -1,12 +1,15 @@
 r"""Shared paths and small helpers for Skyward.
 
-Folders differ per PC, so they are read from paths.json in the repository folder (not committed; copy
-paths.example.json and fill it in). Anything left out falls back to the default below."""
+Folders differ per PC, so they are read from paths.json in the repository folder (not committed). The
+launcher's first-run setup writes it; paths.example.json shows the keys. Mod Organizer and the game, if left
+out, are looked for (detect.py); the rest fall back to the defaults below."""
 
 import csv
 import json
 import os
 import subprocess
+
+from . import detect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the repository folder
 HOME = os.path.expanduser("~")
@@ -28,20 +31,38 @@ def _config():
 
 
 _cfg = _config()
-MO2 = _cfg.get("mo2") or os.path.join(HOME, "Mod Organizer 2")  # the portable MO2 instance
+_found = {} if _cfg.get("mo2") and _cfg.get("game") else detect.suggest(_cfg)  # only when something is missing
+MO2 = _cfg.get("mo2") or _found.get("mo2") or ""  # where the MO2 instance keeps its profiles and mods
+MO2_EXE = _cfg.get("mo2_exe") or _found.get("mo2_exe") or os.path.join(MO2, "ModOrganizer.exe")
+MO2_INSTANCE = _cfg.get("mo2_instance") or _found.get("mo2_instance") or ""  # a global instance's name; "" = portable
 MODS = os.path.join(MO2, "mods")
 PROFILES = os.path.join(MO2, "profiles")
 DOWNLOADS = _cfg.get("downloads") or os.path.join(MO2, "downloads")
-GAME = _cfg.get("game") or r"C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition"
+GAME = _cfg.get("game") or _found.get("game") or ""
 GAME_DATA = os.path.join(GAME, "Data")
 BACKUPS = _cfg.get("backups") or os.path.join(HOME, "Skyward", "save backups")  # best on another drive
 REPORTS = _cfg.get("reports") or os.path.join(HOME, "Skyward", "reports")  # snapshots, history, the diary
 NOTES = _cfg.get("notes") or REPORTS  # optional Quest Priority.md
 SEVENZIP = _cfg.get("sevenzip") or r"C:\Program Files\7-Zip\7z.exe"
-DOCS = os.path.join(HOME, "Documents", "My Games", "Skyrim Special Edition")
+DOCS = _cfg.get("docs") or detect.docs_folder(GAME)  # Documents\My Games\<game>: INIs, SKSE logs, saves
 
 
-PROFILE = "Default"  # the MO2 profile in play: its mods, saves and vault; the launcher's settings choose it
+_names = detect.profiles(MO2)
+PROFILE = "Default" if "Default" in _names or not _names else _names[0]  # the profile in play; Settings choose it
+SETUP_KEYS = ("mo2", "mo2_exe", "mo2_instance", "game", "backups")  # what the first-run setup writes
+
+
+def configured():
+    """True once the setup has run and its folders are still there."""
+    return os.path.isfile(CONFIG_FILE) and os.path.isdir(PROFILES) and detect.is_game(GAME)
+
+
+def save_config(values):
+    """Merge the setup's folders into paths.json (keeping any other keys there). The caller restarts: every
+    module reads its folders at import."""
+    cfg = _config()
+    cfg.update({k: v for k, v in values.items() if k in SETUP_KEYS})
+    write_json(CONFIG_FILE, cfg, indent=2)
 
 
 def profiles():
@@ -57,8 +78,23 @@ def profile_dir(profile=None):
     return os.path.join(PROFILES, profile or PROFILE)
 
 
+def mo2_command(*args):
+    """Mod Organizer's command line on the profile in play (and its global instance, if it is one)."""
+    return [MO2_EXE] + (["-i", MO2_INSTANCE] if MO2_INSTANCE else []) + ["-p", PROFILE] + list(args)
+
+
+def mo2_ini():
+    """ModOrganizer.ini: in the portable folder, or in a global instance's folder under %LOCALAPPDATA%."""
+    if MO2_INSTANCE:
+        return os.path.join(os.environ.get("LOCALAPPDATA", ""), "ModOrganizer", MO2_INSTANCE, "ModOrganizer.ini")
+    return os.path.join(MO2, "ModOrganizer.ini")
+
+
 def saves_dir(profile=None):
-    return os.path.join(profile_dir(profile), "saves")
+    """The profile's own saves folder if MO2 keeps one for it, else the game's usual one under Documents."""
+    if detect.local_saves(profile_dir(profile)):
+        return os.path.join(profile_dir(profile), "saves")
+    return os.path.join(DOCS, "Saves")
 
 
 # ---------------------------------------------------------------------------------- processes

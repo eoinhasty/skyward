@@ -39,6 +39,7 @@ def profiles(tmp_path, monkeypatch):
     for name in ("Default", "Survival"):
         (tmp_path / name).mkdir()
         (tmp_path / name / "modlist.txt").write_text("")
+        (tmp_path / name / "settings.ini").write_text("[General]\nLocalSaves=true\n")
     (tmp_path / "Not a profile").mkdir()
     monkeypatch.setattr(paths, "PROFILES", str(tmp_path))
     monkeypatch.setattr(paths, "PROFILE", "Default")
@@ -235,7 +236,7 @@ def log_file(tmp_path, monkeypatch):
 
 
 def test_a_failing_route_is_logged_and_answered(log_file, monkeypatch):
-    def boom():
+    def boom(force=False):
         raise RuntimeError("disk full")
 
     monkeypatch.setattr(appstate, "backup_saves", boom)
@@ -271,7 +272,8 @@ def test_the_resting_page_learns_when_the_game_has_closed(monkeypatch):
         assert running()["watching"] is True
         monkeypatch.setitem(game.watch, "on", False)
         monkeypatch.setitem(appstate.state, "game_running", False)
-        assert running() == {"watching": False, "game_running": False}
+        monkeypatch.setattr(api.save_backup, "ENABLED", True)
+        assert running() == {"watching": False, "game_running": False, "backup": True}
         with urllib.request.urlopen("http://127.0.0.1:%d/resting.html" % port, timeout=5) as r:
             assert b"/api/running" in r.read()
     finally:

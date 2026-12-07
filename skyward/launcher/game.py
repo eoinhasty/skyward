@@ -12,7 +12,7 @@ import threading
 import time
 import traceback
 
-from .. import paths
+from .. import detect, paths
 from ..launch import start_on_save
 from ..saves import crash_report
 from . import desktop, loading
@@ -29,13 +29,7 @@ for _a in sys.argv:  # --stale=N (tests): treat checks older than N seconds as s
 
 
 def mo2_profile():
-    try:
-        for line in open(os.path.join(paths.MO2, "ModOrganizer.ini"), encoding="utf-8"):
-            if line.startswith("selected_profile="):
-                return line.split("=", 1)[1].strip().replace("@ByteArray(", "").rstrip(")")
-    except OSError:
-        pass
-    return None
+    return detect.read_ini(paths.mo2_ini()).get("general", {}).get("selected_profile")
 
 
 def launch(force, menu=False):
@@ -70,8 +64,10 @@ def launch(force, menu=False):
     elif start_on_save.restore():
         log("Start On Save put back (left from an earlier main-menu launch)")
     subprocess.Popen(
-        [os.path.join(paths.MO2, "ModOrganizer.exe"), "-p", paths.PROFILE, "moshortcut://:SKSE"],
-        cwd=paths.MO2,
+        paths.mo2_command(
+            "moshortcut://%s:%s" % (paths.MO2_INSTANCE, detect.launch_shortcut(detect.read_ini(paths.mo2_ini())))
+        ),
+        cwd=os.path.dirname(paths.MO2_EXE),
         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
     )
     log("launched Skyrim")

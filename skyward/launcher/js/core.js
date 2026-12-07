@@ -396,7 +396,7 @@ function quitNow() {
 }
 function confirmQuit() {
   sfx("ok", 0.4);
-  overlay("Quit", "Close the launcher? Your saves are already backed up.", [
+  overlay("Quit", "Close the launcher?" + (CFG.backup ? " Your saves are already backed up." : ""), [
     ["Yes", quitNow, true],
     [
       "No",

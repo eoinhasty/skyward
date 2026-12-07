@@ -65,10 +65,17 @@ const SETTINGS_UI = [
         "Ask Nexus once a day which mods have newer versions. Runs in the background; shown in Preparations.",
       ],
       [
+        "backup",
+        "Back up saves",
+        "toggle",
+        "Copy every new save to the backup folder (Settings, Folders), so a broken save is never the end of a run. The game itself only keeps a few autosaves and quicksaves.",
+      ],
+      [
         "keep_days",
         "Keep every save for",
         "choice",
         "Backups from these last days are all kept; older days keep only their last save of the day.",
+        "backup",
       ],
     ],
   ],
@@ -226,6 +233,10 @@ $("#settings-reset").onclick = async () => {
     Object.assign(CFG, r.settings);
     applySettings();
   }
+};
+$("#settings-folders").onclick = () => {
+  sfx("ok", 0.45);
+  location.href = "/setup.html"; // the first-run setup page; saving there restarts the launcher
 };
 applySettings(true);
 (async () => {

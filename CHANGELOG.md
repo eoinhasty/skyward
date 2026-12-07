@@ -6,6 +6,22 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Added
+- First-run setup: Skyward finds Mod Organizer (portable or a global instance), the game (Steam or GOG),
+  the profile and its save folder, and asks you to check them and choose a backup folder. Each folder has
+  a Browse button. Settings → Folders opens it again; saving restarts the launcher in the same window.
+- Save backups can be turned off, in the setup or in Settings. The Vault's own button still backs up when
+  asked, and a restore still keeps your current saves first.
+
+### Fixed
+- Launching uses whichever Mod Organizer executable runs SKSE, whatever it is called (then the game itself),
+  instead of expecting one named "SKSE".
+
+### Changed
+- No folders fixed to one PC: whatever `paths.json` leaves out is looked for instead. Saves are read from
+  the game's own folder under Documents (where Windows really keeps it) when the profile doesn't keep its
+  own, and the profile defaults to the first there is when there's no "Default".
+
 ## 0.3.0 (2026-12-07)
 
 ### Added

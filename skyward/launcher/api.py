@@ -9,7 +9,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .. import paths
-from . import appstate, demo, desktop, game, loading, restore
+from ..saves import save_backup
+from . import appstate, demo, desktop, game, loading, restore, setup
 from .appstate import PORT, cache, set_state
 from .server_data import build_backups, log, priorities, shot_image
 from .settings import DEFAULTS, RANGES, choices, load_settings, save_settings
@@ -105,7 +106,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/running"):  # the resting page's heartbeat: is the game still being watched?
             with appstate.lock:
                 running = appstate.state["game_running"]
-            return self.send_json({"watching": game.watch["on"], "game_running": running})
+            return self.send_json(
+                {"watching": game.watch["on"], "game_running": running, "backup": save_backup.ENABLED}
+            )
         if self.path.startswith("/api/shot"):
             q = parse_qs(urlparse(self.path).query)
             try:
@@ -121,6 +124,10 @@ class Handler(SimpleHTTPRequestHandler):
             if not data:
                 return self.send_json({"error": "no thumbnail"}, 404)
             return self.send_bytes(data, "image/png", "no-store")
+        if self.path.startswith("/api/setup"):
+            return self.send_json(setup.info())
+        if self.path.split("?")[0] in ("/", "", "/index.html") and setup.ON:  # folders first
+            self.path = "/setup.html"
         if self.path in ("/", ""):
             self.path = "/index.html"
         if test_hooks_blocked(self.path):
@@ -151,7 +158,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/reload":
             return self.send_json({"ok": loading.start_loading()})
         if p == "/api/backup":
-            copied, pruned = appstate.backup_saves()
+            copied, pruned = appstate.backup_saves(force=True)  # asked for: even with backups off
             set_state(backups=build_backups())
             return self.send_json({"ok": True, "copied": len(copied), "pruned": len(pruned)})
         if p == "/api/restore":
@@ -168,6 +175,12 @@ class Handler(SimpleHTTPRequestHandler):
                     target=lambda: (loading.wait_for_loading(), loading.start_loading()), daemon=True
                 ).start()
             return self.send_json({"ok": True, "settings": cfg})
+        if p == "/api/setup/check":
+            return self.send_json(setup.check(body))
+        if p == "/api/setup":
+            return self.send_json(setup.apply(body))
+        if p == "/api/pick-folder":
+            return self.send_json(setup.pick_folder(body.get("start"), str(body.get("title") or "Choose a folder")))
         if p == "/api/hide":
             if not game.watch["on"]:
                 desktop.quit_soon()
