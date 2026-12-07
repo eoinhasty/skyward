@@ -21,9 +21,29 @@ last_ping = [time.time()]  # the page's last request: its heartbeat
 edge_proc = [None]  # our own window, if we opened one
 
 
-def open_window(url):
-    profile = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "SkyrimLauncher", "edge")
+def edge_profile():
+    r"""The window's Edge profile (its size, the page's remembered flags): %LOCALAPPDATA%\Skyward\edge. One at the
+    old place (before 0.4.0) moves there first, unless a window still has it open: then it's used as it is."""
+    profile = os.path.join(paths.LOCAL, "edge")
+    old = os.path.join(os.path.dirname(paths.LOCAL), "SkyrimLauncher", "edge")
+    if os.path.isdir(old) and not os.path.exists(profile):
+        if os.path.exists(os.path.join(old, "lockfile")):  # Edge holds it while running
+            return old
+        try:
+            os.makedirs(paths.LOCAL, exist_ok=True)
+            os.rename(old, profile)
+        except OSError:
+            return old
+        try:
+            os.rmdir(os.path.dirname(old))
+        except OSError:
+            pass
     os.makedirs(profile, exist_ok=True)
+    return profile
+
+
+def open_window(url):
+    profile = edge_profile()
     return subprocess.Popen(
         [
             EDGE,

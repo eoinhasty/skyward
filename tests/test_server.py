@@ -331,3 +331,27 @@ def test_a_test_run_never_changes_start_on_save(monkeypatch):
     monkeypatch.setitem(appstate.state, "checks_at", None)
 
     assert game.launch(False, menu=True)["dry"] is True
+
+
+def test_built_art_is_served_from_the_local_folder(tmp_path, monkeypatch):
+    (tmp_path / "bg").mkdir()
+    (tmp_path / "bg" / "bg0.jpg").write_bytes(b"built")
+    monkeypatch.setattr(paths, "ASSETS", str(tmp_path))
+    srv = api.Server(("127.0.0.1", 0), api.Handler)
+    port = srv.server_address[1]
+    monkeypatch.setattr(api, "PORT", port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def get(p):
+        with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, p), timeout=5) as r:
+            return r.read()
+
+    try:
+        assert get("/assets/bg/bg0.jpg") == b"built"
+        assert get("/assets/fonts/Cinzel.ttf")[:4] == b"\x00\x01\x00\x00"  # part of the code, served from it
+        assert get("/assets/emblem.png")[:4] == b"\x89PNG"  # none built: a plain one
+        with pytest.raises(urllib.error.HTTPError):
+            get("/assets/bg/bg1.jpg")
+    finally:
+        srv.shutdown()
+        srv.server_close()

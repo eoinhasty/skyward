@@ -19,8 +19,10 @@ import re
 import sys
 from functools import lru_cache
 
+from .. import paths
+
 ON = "--demo" in sys.argv
-ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+ASSETS = paths.ASSETS  # the art built from the player's game
 PLACES = os.path.join(ASSETS, "game", "map", "places.json")  # the map's places, kept by the real launcher
 
 
@@ -37,8 +39,6 @@ def remember_places(atlas):
     keep = ("name", "type", "group", "x", "y", "hold", "map")
     data = {"markers": [{k: m.get(k) for k in keep} for m in atlas["markers"]], "grid": atlas["grid"],
             "labels": atlas.get("labels") or {}}  # fmt: skip
-    from .. import paths
-
     if paths.read_json(PLACES) != data:
         paths.write_json(PLACES, data)
 

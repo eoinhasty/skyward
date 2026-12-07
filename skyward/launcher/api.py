@@ -7,7 +7,7 @@ import threading
 import time
 import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .. import paths
 from ..saves import save_backup
@@ -31,6 +31,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def translate_path(self, path):
+        """The built art and sound come from %LOCALAPPDATA%\\Skyward\\assets; the rest of the page from here."""
+        p = urlparse(path).path
+        built = paths.asset(unquote(p[len("/assets/") :])) if p.startswith("/assets/") else None
+        return built or super().translate_path(path)
 
     def send_json(self, obj, code=200):
         body = json.dumps(obj).encode("utf-8")
@@ -91,6 +97,9 @@ class Handler(SimpleHTTPRequestHandler):
         if demo.ON and (answer := demo.get(self.path)):
             code, data, kind = answer
             return self.send_bytes(data, kind, "no-cache", code)
+        plain = {"/assets/emblem.png": demo.emblem_png, "/assets/fog.png": demo.fog_png}.get(self.path.split("?")[0])
+        if plain and not os.path.isfile(paths.asset(self.path.split("?")[0][len("/assets/") :])):
+            return self.send_bytes(plain(), "image/png", "no-cache")  # none of the game's: the demo's plain ones
         if self.path.startswith("/api/settings"):
             return self.send_json(
                 {"settings": load_settings(), "defaults": DEFAULTS, "choices": choices(), "ranges": RANGES}

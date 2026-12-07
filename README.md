@@ -47,7 +47,7 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
    ```
 
    Skyward includes no game files. This step takes the fonts, sounds, map and backdrops from your own
-   install, and they stay on your PC.
+   install, and they stay on your PC, in `%LOCALAPPDATA%\Skyward\assets`.
 3. Start it from this folder:
 
    ```

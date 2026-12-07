@@ -29,6 +29,28 @@ def data_file(name, old=None):
 
 CONFIG_FILE = data_file("paths.json", os.path.join(ROOT, "paths.json"))
 
+# Big, rebuildable and this PC's own: the Edge window's profile and the art and sound built from the game
+LOCAL = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(HOME, "AppData", "Local"), "Skyward")
+ASSETS = os.path.join(LOCAL, "assets")  # build_assets.py writes here; the server serves it as /assets/...
+BUILT = ("game", "bg", "emblem.png", "fog.png")  # what's built, by its first part under /assets/
+
+
+def asset(rel):
+    """The built file for a path under /assets/ (e.g. 'bg/bg0.jpg'), or None if it isn't one of the built ones.
+    Parts that could climb out of the folder (.., drive letters, backslashes) are dropped."""
+    parts = [p for p in rel.split("/") if p and p not in (".", "..") and not os.path.dirname(p) and ":" not in p]
+    return os.path.join(ASSETS, *parts) if parts and parts[0] in BUILT else None
+
+
+def move_old_assets():
+    """Built art still beside the code (before 0.4.0) moves to ASSETS, once; anything already there wins."""
+    old = os.path.join(ROOT, "skyward", "launcher", "assets")
+    for name in BUILT:
+        src, dst = os.path.join(old, name), os.path.join(ASSETS, name)
+        if os.path.exists(src) and not os.path.exists(dst):
+            os.makedirs(ASSETS, exist_ok=True)
+            shutil.move(src, dst)
+
 
 def _config():
     """paths.json as a dict; {} when there is none. A broken file stops here rather than send saves elsewhere."""
