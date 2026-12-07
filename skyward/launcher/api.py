@@ -196,6 +196,8 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             body = {}
         p = self.path
+        if p == "/api/show":  # the launcher started again: one window, brought to the front
+            return self.send_json({"ok": True, "shown": desktop.show_window("http://127.0.0.1:%d/" % PORT)})
         if demo.ON and (answer := demo.post(p)) is not None:
             return self.send_json(answer)
         if p == "/api/ping":

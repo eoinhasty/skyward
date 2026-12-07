@@ -63,6 +63,52 @@ def open_window(url):
     )  # the menu music may start on its own
 
 
+def find_window(pid):
+    """The visible top-level window of process pid (Edge's browser process owns the app window), or None."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if (
+            owner.value == pid
+            and user32.IsWindowVisible(hwnd)
+            and user32.GetWindowTextLengthW(hwnd)
+            and not user32.GetWindow(hwnd, 4)  # GW_OWNER: not a popup of another window
+        ):
+            found.append(hwnd)
+            return False
+        return True
+
+    user32.EnumWindows(each, 0)
+    return found[0] if found else None
+
+
+def show_window(url):
+    """A second start of the launcher: bring our window to the front (restored if minimised), or open one if
+    there is none (closed while the game runs). Never with --no-window. Says whether there is a window now."""
+    proc = edge_proc[0]
+    hwnd = find_window(proc.pid) if proc is not None and proc.poll() is None else None
+    if hwnd:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+        return True
+    if "--no-window" in sys.argv:
+        return False
+    edge_proc[0] = open_window(url)
+    last_ping[0] = time.time() + 20  # give the window time to come up
+    return True
+
+
 class Adopted:
     """The window a previous server opened, taken over after a restart (setup.py): known only by its process id."""
 
