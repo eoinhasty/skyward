@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Fixed
+- After the first-run setup, the launcher opens instead of showing the setup again (installed from a release
+  zip, whose files all share one date, the window kept the setup page for the launcher's address).
+
 ## 0.5.1 (2026-12-07)
 
 ### Fixed
