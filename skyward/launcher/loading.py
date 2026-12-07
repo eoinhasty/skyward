@@ -212,11 +212,7 @@ def build_modlist():
     """Size of the modlist and its newest mod (by when its folder was made), for Home. Without MO2 there are no
     mod folders: the active plugins are counted instead."""
     if paths.PLAIN:
-        try:
-            with open(os.path.join(paths.profile_dir(), "plugins.txt"), encoding="utf-8", errors="replace") as f:
-                active = sum(1 for line in f if line.startswith("*"))
-        except OSError:
-            active = 0
+        active = len(paths.active_plugins())
         return {"plain": True, "autoload": bool(start_on_save.ini_path()), "plugins": active}
     names = paths.enabled_mods()
     newest, when = None, 0

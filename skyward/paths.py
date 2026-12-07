@@ -121,6 +121,25 @@ def profile_dir(profile=None):
     return GAME_LOCAL if PLAIN else os.path.join(PROFILES, profile or PROFILE)
 
 
+def active_plugins(profile=None):
+    """The plugins ticked in plugins.txt, in load order. None when there's no plugins.txt: the game makes one
+    only once there's a mod to list, so a game without mods loads just its own masters and Creations."""
+    try:
+        with open(os.path.join(profile_dir(profile), "plugins.txt"), encoding="utf-8", errors="replace") as f:
+            return [line[1:].strip() for line in f if line.startswith("*")]
+    except FileNotFoundError:
+        return []
+
+
+def creations():
+    """The Creations listed in the game's Skyrim.ccc (they load by themselves when installed); none without it."""
+    try:
+        with open(os.path.join(GAME, "Skyrim.ccc"), encoding="utf-8", errors="replace") as f:
+            return [line.strip() for line in f if line.strip()]
+    except FileNotFoundError:
+        return []
+
+
 def skse():
     """True if SKSE is installed in the game folder."""
     return os.path.isfile(os.path.join(GAME, "skse64_loader.exe"))

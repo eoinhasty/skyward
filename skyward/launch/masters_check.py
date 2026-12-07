@@ -8,17 +8,15 @@ import struct
 import sys
 
 from .. import paths
-from ..paths import GAME, GAME_DATA, MODS, enabled_mods, profile_dir
+from ..paths import GAME_DATA, MODS, enabled_mods
 
 BASE = ["Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm"]
 
 
 def problems(profile):
     mods = enabled_mods(profile)
-    with open(os.path.join(profile_dir(profile), "plugins.txt"), encoding="utf-8") as f:
-        active = [line[1:].strip() for line in f if line.startswith("*")]
-    with open(os.path.join(GAME, "Skyrim.ccc")) as f:
-        ccc = [line.strip() for line in f if line.strip()]
+    active = paths.active_plugins(profile)
+    ccc = paths.creations()
 
     def find(p):
         for m in mods:
