@@ -17,6 +17,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 - No folders fixed to one PC: whatever `paths.json` leaves out is looked for instead. Saves are read from
   the game's own folder under Documents (where Windows really keeps it) when the profile doesn't keep its
   own, and the profile defaults to the first there is when there's no "Default".
+- The folders, settings and the mod-update cache live in `%APPDATA%\Skyward` instead of beside the code, so
+  replacing or updating Skyward's folder keeps them. Ones already beside the code move there on the next start.
 - The Chronicle's "Open the written log" appears only once there is a log, after your first recorded session.
 
 ### Fixed

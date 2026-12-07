@@ -125,7 +125,7 @@ def wait_for_loading():
 
 
 # ------------------------------------------------------------------ mod updates on Nexus
-UPDATES_FILE = os.path.join(HERE, "updates.json")  # the last Nexus answer: asked again after UPDATE_EVERY
+UPDATES_FILE = paths.data_file("updates.json", os.path.join(HERE, "updates.json"))  # the last Nexus answer
 UPDATE_EVERY = 20 * 3600
 updating = [False]
 
