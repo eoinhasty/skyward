@@ -51,4 +51,6 @@ export default [
     },
   })),
   { files: ["*.mjs"], languageOptions: { globals: globals.node } },
+  // the app's own script, put into the page by src-tauri (the top bar)
+  { files: ["src-tauri/src/*.js"], languageOptions: { sourceType: "script", globals: globals.browser } },
 ];

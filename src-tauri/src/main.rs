@@ -9,6 +9,9 @@
 //! (POST /api/hide: it quits, or keeps watching the game with the window hidden). A second start of the app
 //! brings this window forward instead.
 //!
+//! The window has no Windows title bar: titlebar.js, put into every page it shows, draws the launcher's own,
+//! and may only drag, minimise, maximise and close the window. Its edges resize it as usual.
+//!
 //! Options, besides those passed on to the server (--dry-launch, --demo, --setup, ...):
 //!   --port=N           this port instead of a free one (tests: 47399)
 //!   --hidden           never show the window (tests); implies the server's --no-window, so no dialogs either
@@ -24,9 +27,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use tauri::ipc::CapabilityBuilder;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const MAIN: &str = "main";
+/// What the top bar may do with the window, and nothing else.
+const WINDOW_PERMISSIONS: &[&str] = &[
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-minimize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close",
+];
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 struct Opts {
@@ -257,8 +270,22 @@ fn main() {
             splash: Mutex::new(None),
         })
         .setup(move |app| {
+            // the top bar's buttons and dragging, for the blank page and for the launcher on this run's port only
+            let port = app.state::<Shell>().opts.port;
+            for (name, remote) in [("blank-page", None), ("launcher-page", Some(format!("http://127.0.0.1:{port}/*")))] {
+                let mut cap = CapabilityBuilder::new(name).window(MAIN);
+                if let Some(url) = remote {
+                    cap = cap.remote(url);
+                }
+                for p in WINDOW_PERMISSIONS {
+                    cap = cap.permission(*p);
+                }
+                app.add_capability(cap)?;
+            }
             let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
                 .title("Skyward")
+                .decorations(false) // the launcher's own top bar instead (titlebar.js)
+                .initialization_script(include_str!("titlebar.js"))
                 .inner_size(1440.0, 880.0)
                 .min_inner_size(960.0, 600.0)
                 .center()
