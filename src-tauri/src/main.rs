@@ -6,8 +6,9 @@
 //!   skyward: hide       hide the window (the game is running) and drop the page to save memory
 //!   skyward: restart    the setup was saved: start the server again on the same port once this one ends
 //! The server ending for any other reason ends the app. Closing the window asks the server what to do
-//! (POST /api/hide: it quits, or keeps watching the game with the window hidden). A second start of the app
-//! brings this window forward instead.
+//! (POST /api/hide: it quits, or keeps watching the game with the window hidden). While the window is hidden, a
+//! tray icon can open it again or quit. A second start of the app brings this window forward instead. The
+//! window comes back at the size and place it was left.
 //!
 //! The window has no Windows title bar: titlebar.js, put into every page it shows, draws the launcher's own,
 //! and may only drag, minimise, maximise and close the window. Its edges resize it as usual.
@@ -28,9 +29,13 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::ipc::CapabilityBuilder;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
 
 const MAIN: &str = "main";
+const TRAY: &str = "tray";
 /// What the top bar may do with the window, and nothing else.
 const WINDOW_PERMISSIONS: &[&str] = &[
     "core:window:allow-start-dragging",
@@ -51,7 +56,12 @@ struct Opts {
 
 impl Opts {
     fn from_args() -> Opts {
-        let mut o = Opts { port: 0, hidden: false, devtools_port: None, server_args: vec![] };
+        let mut o = Opts {
+            port: 0,
+            hidden: false,
+            devtools_port: None,
+            server_args: vec![],
+        };
         for a in std::env::args().skip(1) {
             if let Some(v) = a.strip_prefix("--port=") {
                 o.port = v.parse().unwrap_or(0);
@@ -74,7 +84,9 @@ impl Opts {
 
     /// A test run keeps its own browser data, as it keeps its own settings.
     fn dry(&self) -> bool {
-        self.server_args.iter().any(|a| a == "--dry-launch" || a == "--demo")
+        self.server_args
+            .iter()
+            .any(|a| a == "--dry-launch" || a == "--demo")
     }
 
     fn base(&self) -> String {
@@ -85,13 +97,16 @@ impl Opts {
 /// What the app knows about its window.
 struct Shell {
     opts: Opts,
-    loaded: AtomicBool,         // the launcher's page is in the window (not the blank one)
-    icon: AtomicBool,           // the window has the launcher's own icon
+    loaded: AtomicBool, // the launcher's page is in the window (not the blank one)
+    icon: AtomicBool,   // the window has the launcher's own icon
     splash: Mutex<Option<Url>>, // the blank page's address
 }
 
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map(|a| a.port()).unwrap_or(47321)
+    TcpListener::bind("127.0.0.1:0")
+        .and_then(|l| l.local_addr())
+        .map(|a| a.port())
+        .unwrap_or(47321)
 }
 
 /// The folder holding the skyward package: SKYWARD_ROOT, else the repository this app was built in.
@@ -138,7 +153,9 @@ fn http(port: u16, method: &str, path: &str) -> Option<Vec<u8>> {
 /// Show the window, on `url` if given, else on the launcher if the blank page is in it.
 fn open(app: &AppHandle, url: Option<&str>) {
     let shell = app.state::<Shell>();
-    let Some(w) = app.get_webview_window(MAIN) else { return };
+    let Some(w) = app.get_webview_window(MAIN) else {
+        return;
+    };
     let to = match url {
         Some(u) => Some(u.to_string()),
         None if !shell.loaded.load(Ordering::SeqCst) => Some(shell.opts.base()),
@@ -149,6 +166,7 @@ fn open(app: &AppHandle, url: Option<&str>) {
             shell.loaded.store(true, Ordering::SeqCst);
         }
     }
+    show_tray(app, false);
     if !shell.opts.hidden {
         let _ = w.unminimize();
         let _ = w.show();
@@ -164,8 +182,13 @@ fn open(app: &AppHandle, url: Option<&str>) {
 fn set_icon(app: &AppHandle, port: u16) {
     for _ in 0..20 {
         if let Some(png) = http(port, "GET", "/icon.png") {
-            if let (Some(w), Ok(img)) = (app.get_webview_window(MAIN), tauri::image::Image::from_bytes(&png)) {
-                let _ = w.set_icon(img);
+            if let Ok(img) = tauri::image::Image::from_bytes(&png) {
+                if let Some(t) = app.tray_by_id(TRAY) {
+                    let _ = t.set_icon(Some(img.clone()));
+                }
+                if let Some(w) = app.get_webview_window(MAIN) {
+                    let _ = w.set_icon(img);
+                }
             }
             return;
         }
@@ -173,10 +196,74 @@ fn set_icon(app: &AppHandle, port: u16) {
     }
 }
 
+/// A second start of the app, or the tray: ask the server to show the window, so it knows the window is back;
+/// show it here if no server answers.
+fn bring_forward(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if http(app.state::<Shell>().opts.port, "POST", "/api/show").is_none() {
+            open(&app, None);
+        }
+    });
+}
+
+/// The tray's Quit: the server quits (after a last backup), which ends the app; or the app ends if none answers.
+fn quit(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if http(app.state::<Shell>().opts.port, "POST", "/api/quit").is_none() {
+            app.exit(0);
+        }
+    });
+}
+
+/// The tray icon, there only while the window is hidden behind the game.
+fn make_tray(app: &tauri::App) -> tauri::Result<()> {
+    let menu = Menu::with_items(
+        app,
+        &[
+            &MenuItem::with_id(app, "open", "Open Skyward", true, None::<&str>)?,
+            &MenuItem::with_id(app, "quit", "Quit Skyward", true, None::<&str>)?,
+        ],
+    )?;
+    let mut tray = TrayIconBuilder::with_id(TRAY)
+        .tooltip("Skyward: watching the game")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "open" => bring_forward(app),
+            "quit" => quit(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, e| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = e
+            {
+                bring_forward(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?.set_visible(false)
+}
+
+fn show_tray(app: &AppHandle, on: bool) {
+    if let Some(t) = app.tray_by_id(TRAY) {
+        let _ = t.set_visible(on);
+    }
+}
+
 fn hide(app: &AppHandle) {
     let shell = app.state::<Shell>();
-    let Some(w) = app.get_webview_window(MAIN) else { return };
+    let Some(w) = app.get_webview_window(MAIN) else {
+        return;
+    };
     let _ = w.hide();
+    show_tray(app, true);
     let blank = shell.splash.lock().unwrap().clone();
     if let Some(blank) = blank {
         if w.navigate(blank).is_ok() {
@@ -188,7 +275,9 @@ fn hide(app: &AppHandle) {
 /// A message on the blank page (the server didn't start, or stopped before showing anything).
 fn say(app: &AppHandle, msg: &str) {
     if let Some(w) = app.get_webview_window(MAIN) {
-        let _ = w.eval(format!("document.getElementById('msg').textContent = {msg:?}"));
+        let _ = w.eval(format!(
+            "document.getElementById('msg').textContent = {msg:?}"
+        ));
         if !app.state::<Shell>().opts.hidden {
             let _ = w.show();
         }
@@ -211,7 +300,9 @@ fn supervise(app: AppHandle) {
         let mut restart = false;
         for line in BufReader::new(child.stdout.take().unwrap()).lines() {
             let Ok(line) = line else { break };
-            let Some(cmd) = line.strip_prefix("skyward: ") else { continue };
+            let Some(cmd) = line.strip_prefix("skyward: ") else {
+                continue;
+            };
             let (verb, rest) = cmd.split_once(' ').unwrap_or((cmd, ""));
             match verb {
                 "open" => {
@@ -229,7 +320,10 @@ fn supervise(app: AppHandle) {
             if shown {
                 app.exit(0);
             } else {
-                say(&app, "Skyward stopped while starting. The details are in launcher.log.");
+                say(
+                    &app,
+                    "Skyward stopped while starting. The details are in launcher.log.",
+                );
             }
             return;
         }
@@ -242,8 +336,12 @@ fn supervise(app: AppHandle) {
 
 fn main() {
     let opts = Opts::from_args();
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    let data = local.join("Skyward").join(if opts.dry() { "webview.dry" } else { "webview" });
+    let local = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let data = local
+        .join("Skyward")
+        .join(if opts.dry() { "webview.dry" } else { "webview" });
     let mut browser_args = String::from(
         // Tauri's own, then: the menu music may start on its own, and the heartbeat keeps ticking while the
         // window sits behind the game
@@ -261,8 +359,19 @@ fn main() {
         context.config_mut().identifier.push_str(".dry");
     }
 
-    let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open(app, None)))
+    let mut builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            bring_forward(app)
+        }));
+    if !hidden {
+        // the window comes back where it was left, at the same size, maximised or not (a test run leaves it be)
+        builder = builder.plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        );
+    }
+    let app = builder
         .manage(Shell {
             opts,
             loaded: AtomicBool::new(false),
@@ -272,7 +381,10 @@ fn main() {
         .setup(move |app| {
             // the top bar's buttons and dragging, for the blank page and for the launcher on this run's port only
             let port = app.state::<Shell>().opts.port;
-            for (name, remote) in [("blank-page", None), ("launcher-page", Some(format!("http://127.0.0.1:{port}/*")))] {
+            for (name, remote) in [
+                ("blank-page", None),
+                ("launcher-page", Some(format!("http://127.0.0.1:{port}/*"))),
+            ] {
                 let mut cap = CapabilityBuilder::new(name).window(MAIN);
                 if let Some(url) = remote {
                     cap = cap.remote(url);
@@ -297,6 +409,9 @@ fn main() {
                 .additional_browser_args(&browser_args)
                 .build()?;
             *app.state::<Shell>().splash.lock().unwrap() = w.url().ok();
+            if !hidden {
+                make_tray(app)?;
+            }
             let handle = app.handle().clone();
             std::thread::spawn(move || supervise(handle));
             Ok(())
@@ -316,7 +431,10 @@ fn main() {
         .build(context)
         .expect("the app could not start");
     app.run(|_, event| {
-        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+        if let RunEvent::ExitRequested {
+            code: None, api, ..
+        } = event
+        {
             api.prevent_exit(); // hiding the window isn't quitting; the server's end is
         }
     });
