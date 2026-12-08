@@ -19,6 +19,54 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 last_ping = [time.time()]  # the page's last request: its heartbeat
 edge_proc = [None]  # our own window, if we opened one
+# --shell: started by the Skyward app (src-tauri), which owns the window; the server asks it to open, show or
+# hide it through lines on stdout, and sees stdin close when the app ends
+SHELL = "--shell" in sys.argv
+app_gone = threading.Event()
+_telling = threading.Lock()
+
+
+def windowed():
+    """Whether this run has a window at all: not a test server, unless the app hosts it (hidden, in tests), and
+    not once the app has ended."""
+    return not app_gone.is_set() if SHELL else "--no-window" not in sys.argv
+
+
+def tell_app(msg):
+    """One line for the app: "open URL", "show", "hide" or "restart"."""
+    with _telling:
+        try:
+            sys.stdout.write("skyward: %s\n" % msg)
+            sys.stdout.flush()
+        except (OSError, ValueError, AttributeError):
+            pass
+
+
+def watch_app():
+    """Until the app ends: then there's no window to wait for (the game is still watched if it runs)."""
+    try:
+        while sys.stdin and sys.stdin.read(4096):
+            pass
+    except (OSError, ValueError):
+        pass
+    app_gone.set()
+    log("the app closed")
+
+
+class AppWindow:
+    """The app's window, as edge_proc sees it: open until hidden, or until the app ends."""
+
+    pid = None
+
+    def __init__(self):
+        self.shown = True
+
+    def poll(self):
+        return None if self.shown and not app_gone.is_set() else 0
+
+    def terminate(self):
+        self.shown = False
+        tell_app("hide")
 
 
 def edge_profile():
@@ -43,6 +91,9 @@ def edge_profile():
 
 
 def open_window(url):
+    if SHELL:
+        tell_app("open " + url)
+        return AppWindow()
     profile = edge_profile()
     return subprocess.Popen(
         [
@@ -93,6 +144,14 @@ def show_window(url):
     """A second start of the launcher: bring our window to the front (restored if minimised), or open one if
     there is none (closed while the game runs). Never with --no-window. Says whether there is a window now."""
     proc = edge_proc[0]
+    if SHELL:  # the app brings its own window forward
+        if app_gone.is_set():
+            return False
+        if proc is None or proc.poll() is not None:
+            edge_proc[0] = AppWindow()
+            last_ping[0] = time.time() + 20
+        tell_app("show")
+        return True
     hwnd = find_window(proc.pid) if proc is not None and proc.poll() is None else None
     if hwnd:
         import ctypes

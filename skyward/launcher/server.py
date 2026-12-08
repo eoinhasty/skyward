@@ -5,6 +5,7 @@ Run from the repository folder:  pythonw -m skyward.launcher [--no-window] [--dr
   --demo: an invented character and world instead of your saves and game files (demo.py); implies --dry-launch
   --setup: the first-run setup page (setup.py), as when paths.json is missing or its folders are gone
   --reopened, --edge-pid=N: used by the setup's restart to take over the window already open
+  --shell: started by the Skyward app (src-tauri), whose window it is; see desktop.tell_app
 Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the save tools:
   GET  /api/state      everything loaded so far (character, progress, chronicle, preflight, journal, backups)
   GET  /api/thumb.png  the newest save's own screenshot (the one the in-game load menu shows)
@@ -80,12 +81,18 @@ def main():
             move_caches()  # the log and thumbnails, from the reports folder (before 0.5.2) to %LOCALAPPDATA%
         except OSError:
             pass  # the log may be held open by a launcher closing; it moves next time
-    log("launcher started" + (" (demo)" if demo.ON else " (setup)" if setup.ON else ""))
+    log(
+        "launcher started"
+        + (" (demo)" if demo.ON else " (setup)" if setup.ON else "")
+        + (" in the app" if desktop.SHELL else "")
+    )
+    if desktop.SHELL:
+        threading.Thread(target=desktop.watch_app, daemon=True).start()
     handler = LogHandler()
     handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
     logging.getLogger("skyward").addHandler(handler)
     if setup.ON:  # the folders come first: nothing to read, build or watch until they're set
-        if "--no-window" not in sys.argv:
+        if desktop.windowed():
             start_window(url)
         server.serve_forever()
         return
@@ -136,7 +143,7 @@ def main():
             prewarm.warm(log=log)
 
         threading.Thread(target=warm_later, daemon=True).start()
-    if "--no-window" not in sys.argv:
+    if desktop.windowed():
         start_window(url)
     server.serve_forever()
 
@@ -161,7 +168,9 @@ def show_running(url):
 
 def start_window(url):
     """Open the window, or after a setup restart take over the one already open; then watch its heartbeat."""
-    if "--reopened" in sys.argv:
+    if desktop.SHELL:
+        desktop.edge_proc[0] = desktop.open_window(url)
+    elif "--reopened" in sys.argv:
         pid = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--edge-pid=")), "")
         desktop.edge_proc[0] = desktop.Adopted(int(pid)) if pid.isdigit() else None
     else:

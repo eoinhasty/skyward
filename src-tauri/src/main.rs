@@ -1,0 +1,296 @@
+//! Skyward's own window. The launcher itself is still the Python server (skyward/launcher): this app starts it
+//! on a free port with --shell, shows its page, and does what the server asks of the window through lines on
+//! the server's output:
+//!   skyward: open URL   show the window on URL (the launcher's page, or the recap after a game)
+//!   skyward: show       bring the window to the front, loading the launcher if it's on the blank page
+//!   skyward: hide       hide the window (the game is running) and drop the page to save memory
+//!   skyward: restart    the setup was saved: start the server again on the same port once this one ends
+//! The server ending for any other reason ends the app. Closing the window asks the server what to do
+//! (POST /api/hide: it quits, or keeps watching the game with the window hidden). A second start of the app
+//! brings this window forward instead.
+//!
+//! Options, besides those passed on to the server (--dry-launch, --demo, --setup, ...):
+//!   --port=N           this port instead of a free one (tests: 47399)
+//!   --hidden           never show the window (tests); implies the server's --no-window, so no dialogs either
+//!   --devtools-port=N  the page can be driven over the DevTools protocol on this port (tests)
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+
+const MAIN: &str = "main";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+struct Opts {
+    port: u16,
+    hidden: bool,
+    devtools_port: Option<u16>,
+    server_args: Vec<String>,
+}
+
+impl Opts {
+    fn from_args() -> Opts {
+        let mut o = Opts { port: 0, hidden: false, devtools_port: None, server_args: vec![] };
+        for a in std::env::args().skip(1) {
+            if let Some(v) = a.strip_prefix("--port=") {
+                o.port = v.parse().unwrap_or(0);
+            } else if let Some(v) = a.strip_prefix("--devtools-port=") {
+                o.devtools_port = v.parse().ok();
+            } else if a == "--hidden" {
+                o.hidden = true;
+            } else {
+                o.server_args.push(a);
+            }
+        }
+        if o.hidden && !o.server_args.iter().any(|a| a == "--no-window") {
+            o.server_args.push("--no-window".into());
+        }
+        if o.port == 0 {
+            o.port = free_port();
+        }
+        o
+    }
+
+    /// A test run keeps its own browser data, as it keeps its own settings.
+    fn dry(&self) -> bool {
+        self.server_args.iter().any(|a| a == "--dry-launch" || a == "--demo")
+    }
+
+    fn base(&self) -> String {
+        format!("http://127.0.0.1:{}/", self.port)
+    }
+}
+
+/// What the app knows about its window.
+struct Shell {
+    opts: Opts,
+    loaded: AtomicBool,         // the launcher's page is in the window (not the blank one)
+    icon: AtomicBool,           // the window has the launcher's own icon
+    splash: Mutex<Option<Url>>, // the blank page's address
+}
+
+fn free_port() -> u16 {
+    TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map(|a| a.port()).unwrap_or(47321)
+}
+
+/// The folder holding the skyward package: SKYWARD_ROOT, else the repository this app was built in.
+fn repo_root() -> PathBuf {
+    std::env::var_os("SKYWARD_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+}
+
+fn start_server(port: u16, args: &[String]) -> std::io::Result<Child> {
+    let python = std::env::var_os("SKYWARD_PYTHON").unwrap_or_else(|| "pythonw".into());
+    Command::new(python)
+        .args(["-m", "skyward.launcher", "--shell"])
+        .arg(format!("--port={port}"))
+        .args(args)
+        .current_dir(repo_root())
+        .env("PYTHONUNBUFFERED", "1")
+        .stdin(Stdio::piped()) // the server sees it close when the app ends, however it ends
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+}
+
+/// One request to the server, HTTP/1.0 (it closes the line after answering) -> the body, or None.
+fn http(port: u16, method: &str, path: &str) -> Option<Vec<u8>> {
+    let addr = ([127, 0, 0, 1], port).into();
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(2)).ok()?;
+    s.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
+    let body = if method == "POST" { "{}" } else { "" };
+    write!(
+        s,
+        "{method} {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .ok()?;
+    let mut answer = Vec::new();
+    s.read_to_end(&mut answer).ok()?;
+    let split = answer.windows(4).position(|w| w == b"\r\n\r\n")?;
+    let ok = answer.starts_with(b"HTTP/1.0 200") || answer.starts_with(b"HTTP/1.1 200");
+    ok.then(|| answer[split + 4..].to_vec())
+}
+
+/// Show the window, on `url` if given, else on the launcher if the blank page is in it.
+fn open(app: &AppHandle, url: Option<&str>) {
+    let shell = app.state::<Shell>();
+    let Some(w) = app.get_webview_window(MAIN) else { return };
+    let to = match url {
+        Some(u) => Some(u.to_string()),
+        None if !shell.loaded.load(Ordering::SeqCst) => Some(shell.opts.base()),
+        None => None,
+    };
+    if let Some(Ok(u)) = to.map(|t| Url::parse(&t)) {
+        if w.navigate(u).is_ok() {
+            shell.loaded.store(true, Ordering::SeqCst);
+        }
+    }
+    if !shell.opts.hidden {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+    if !shell.icon.swap(true, Ordering::SeqCst) {
+        let (app, port) = (app.clone(), shell.opts.port);
+        std::thread::spawn(move || set_icon(&app, port));
+    }
+}
+
+/// The launcher's icon (the emblem built from the player's game, or the plain one) on the window and taskbar.
+fn set_icon(app: &AppHandle, port: u16) {
+    for _ in 0..20 {
+        if let Some(png) = http(port, "GET", "/icon.png") {
+            if let (Some(w), Ok(img)) = (app.get_webview_window(MAIN), tauri::image::Image::from_bytes(&png)) {
+                let _ = w.set_icon(img);
+            }
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+fn hide(app: &AppHandle) {
+    let shell = app.state::<Shell>();
+    let Some(w) = app.get_webview_window(MAIN) else { return };
+    let _ = w.hide();
+    let blank = shell.splash.lock().unwrap().clone();
+    if let Some(blank) = blank {
+        if w.navigate(blank).is_ok() {
+            shell.loaded.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+/// A message on the blank page (the server didn't start, or stopped before showing anything).
+fn say(app: &AppHandle, msg: &str) {
+    if let Some(w) = app.get_webview_window(MAIN) {
+        let _ = w.eval(format!("document.getElementById('msg').textContent = {msg:?}"));
+        if !app.state::<Shell>().opts.hidden {
+            let _ = w.show();
+        }
+    }
+}
+
+/// Run the server and follow what it asks, starting it again after the setup; end the app when it ends.
+fn supervise(app: AppHandle) {
+    let (port, mut args) = {
+        let shell = app.state::<Shell>();
+        (shell.opts.port, shell.opts.server_args.clone())
+    };
+    let mut shown = false;
+    loop {
+        let mut child = match start_server(port, &args) {
+            Ok(c) => c,
+            Err(e) => return say(&app, &format!("Skyward could not start Python ({e}).")),
+        };
+        let _stdin = child.stdin.take(); // held open while the app runs
+        let mut restart = false;
+        for line in BufReader::new(child.stdout.take().unwrap()).lines() {
+            let Ok(line) = line else { break };
+            let Some(cmd) = line.strip_prefix("skyward: ") else { continue };
+            let (verb, rest) = cmd.split_once(' ').unwrap_or((cmd, ""));
+            match verb {
+                "open" => {
+                    open(&app, Some(rest));
+                    shown = true;
+                }
+                "show" => open(&app, None),
+                "hide" => hide(&app),
+                "restart" => restart = true,
+                _ => {}
+            }
+        }
+        let _ = child.wait();
+        if !restart {
+            if shown {
+                app.exit(0);
+            } else {
+                say(&app, "Skyward stopped while starting. The details are in launcher.log.");
+            }
+            return;
+        }
+        args.retain(|a| a != "--setup");
+        if !args.iter().any(|a| a == "--reopened") {
+            args.push("--reopened".into()); // the old server may still hold the port for a moment
+        }
+    }
+}
+
+fn main() {
+    let opts = Opts::from_args();
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let data = local.join("Skyward").join(if opts.dry() { "webview.dry" } else { "webview" });
+    let mut browser_args = String::from(
+        // Tauri's own, then: the menu music may start on its own, and the heartbeat keeps ticking while the
+        // window sits behind the game
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+         --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling \
+         --disable-backgrounding-occluded-windows --disable-renderer-backgrounding",
+    );
+    if let Some(p) = opts.devtools_port {
+        browser_args.push_str(&format!(" --remote-debugging-port={p}"));
+    }
+    let hidden = opts.hidden;
+    let mut context = tauri::generate_context!();
+    if opts.dry() {
+        // a test run is an app of its own: a second start finds the other test run, never the player's window
+        context.config_mut().identifier.push_str(".dry");
+    }
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open(app, None)))
+        .manage(Shell {
+            opts,
+            loaded: AtomicBool::new(false),
+            icon: AtomicBool::new(false),
+            splash: Mutex::new(None),
+        })
+        .setup(move |app| {
+            let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
+                .title("Skyward")
+                .inner_size(1440.0, 880.0)
+                .min_inner_size(960.0, 600.0)
+                .center()
+                .background_color(tauri::window::Color(0, 0, 0, 255))
+                .visible(!hidden)
+                .focused(!hidden)
+                .skip_taskbar(hidden)
+                .data_directory(data)
+                .additional_browser_args(&browser_args)
+                .build()?;
+            *app.state::<Shell>().splash.lock().unwrap() = w.url().ok();
+            let handle = app.handle().clone();
+            std::thread::spawn(move || supervise(handle));
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close(); // the server decides: quit, or keep watching the game
+                let app = window.app_handle().clone();
+                let port = app.state::<Shell>().opts.port;
+                std::thread::spawn(move || {
+                    if http(port, "POST", "/api/hide").is_none() {
+                        app.exit(0); // no server to ask
+                    }
+                });
+            }
+        })
+        .build(context)
+        .expect("the app could not start");
+    app.run(|_, event| {
+        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            api.prevent_exit(); // hiding the window isn't quitting; the server's end is
+        }
+    });
+}

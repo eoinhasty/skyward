@@ -28,7 +28,7 @@ const declared = Object.fromEntries(
 );
 
 export default [
-  { ignores: ["node_modules/", "archive/", ".selftest/", "**/assets/"] },
+  { ignores: ["node_modules/", "archive/", ".selftest/", "**/assets/", "src-tauri/target/", "src-tauri/gen/"] },
   js.configs.recommended,
   {
     files: [`${DIR}/**/*.js`],

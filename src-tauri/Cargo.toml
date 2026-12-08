@@ -1,0 +1,21 @@
+[package]
+name = "skyward"
+version = "0.5.3"  # the same as skyward/__init__.py (a test checks)
+description = "Skyward: a launcher and save companion for modded Skyrim Special Edition"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["image-png"] }
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

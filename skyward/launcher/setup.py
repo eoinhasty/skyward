@@ -150,7 +150,7 @@ def apply(body):
 
 
 def restart_soon():
-    """A fresh server on the same port, adopting this window; then this one ends."""
+    """A fresh server on the same port, adopting this window; then this one ends. In the app, the app starts it."""
 
     def go():
         time.sleep(0.3)  # let the answer reach the page
@@ -159,6 +159,9 @@ def restart_soon():
                 appstate.backup_saves()
             except Exception:
                 log("backup before restarting failed: " + traceback.format_exc())
+        if desktop.SHELL:  # the app starts the next server, keeping its window
+            desktop.tell_app("restart")
+            os._exit(0)
         args = [a for a in sys.argv[1:] if a != "--setup" and not a.startswith(("--edge-pid=", "--reopened"))]
         if "--no-window" not in args:
             args.append("--reopened")
