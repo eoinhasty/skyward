@@ -12,6 +12,7 @@
 precision highp float;
 #define GAIN 0.72
 uniform vec2 res;
+uniform float unit;
 uniform float t;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -26,7 +27,7 @@ float fbm(vec2 p) {
   return v;
 }
 void main() {
-  vec2 uv = gl_FragCoord.xy / res.y;
+  vec2 uv = gl_FragCoord.xy / unit;             // sized by the screen, not the window: still while resizing
   float y = gl_FragCoord.y / res.y;              // 0 at the bottom
   float s = t * 0.018;
   vec2 base = uv * vec2(1.25, 2.1);              // stretched sideways: smoke lies in long drifts
@@ -65,28 +66,36 @@ void main() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const uRes = gl.getUniformLocation(prog, "res"),
+    uUnit = gl.getUniformLocation(prog, "unit"),
     uT = gl.getUniformLocation(prog, "t");
 
   const SCALE = 0.5;
-  function resize() {
-    canvas.width = Math.max(1, Math.round(innerWidth * SCALE));
-    canvas.height = Math.max(1, Math.round(innerHeight * SCALE));
-    gl.viewport(0, 0, canvas.width, canvas.height);
-  }
-  resize();
-  addEventListener("resize", resize);
-
   const t0 = performance.now() - 40000; // start mid-drift, not from a uniform field
   let last = 0;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    if (now - last < 33 || document.hidden || getComputedStyle(canvas).opacity === "0") return;
-    last = now;
+  function draw(now) {
     gl.uniform2f(uRes, canvas.width, canvas.height);
+    // the curls' size: the screen's height (a maximised window looks as it always did), never the window's,
+    // which zoomed the whole field in and out while an edge was dragged
+    gl.uniform1f(uUnit, Math.max(1, (screen.availHeight || innerHeight) * SCALE));
     gl.uniform1f(uT, (now - t0) / 1000);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function resize() {
+    canvas.width = Math.max(1, Math.round(innerWidth * SCALE));
+    canvas.height = Math.max(1, Math.round(innerHeight * SCALE));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    draw(performance.now()); // a resized canvas is blank until drawn: at once, not at the next frame
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < 33 || document.hidden || getComputedStyle(canvas).opacity === "0") return;
+    last = now;
+    draw(now);
   }
   requestAnimationFrame(frame);
 })();
