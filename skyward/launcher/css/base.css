@@ -799,6 +799,46 @@ body.nosave :is(#page-progress, #page-journal, #page-atlas, #page-chronicle) > :
 .app-update:hover {
   color: var(--ink);
 }
+/* the app's notice strip (renderNotices) says it instead, under the status in the top bar */
+body.in-app .app-update,
+body:not(.in-app) .notices {
+  display: none;
+}
+.notices {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.notices[hidden] {
+  display: none;
+}
+.notice {
+  padding: 1px 10px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.notice.news {
+  color: var(--gold);
+}
+.notice.warn {
+  color: var(--warn);
+}
+.notice.fail {
+  color: var(--fail);
+}
+.notice:hover {
+  color: var(--ink);
+  border-bottom-color: var(--line-strong);
+}
 .about {
   text-align: left;
   font-size: 18px;

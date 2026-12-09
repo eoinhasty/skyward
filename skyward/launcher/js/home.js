@@ -34,6 +34,43 @@ function showAppUpdate(u) {
   );
 }
 
+// The app's notice strip (under the status in its top bar; titlebar.js moves it there): a failed check or else
+// the first warning, and a newer Skyward. Each opens what it's about. The browser window has no strip: Home's
+// crest line and Preparations say the same.
+function renderNotices() {
+  const pf = S.preflight || {},
+    rows = (pf.counts && pf.results) || [];
+  const bad = rows.filter((r) => r[0] === "FAIL"),
+    warn = rows.filter((r) => r[0] === "WARN");
+  const shown = bad.length ? bad : warn;
+  const items = [];
+  if (shown.length) {
+    const m = shown[0][2];
+    const more = shown.length > 1 ? ` · ${shown.length - 1} more` : "";
+    items.push([bad.length ? "fail" : "warn", m.charAt(0).toUpperCase() + m.slice(1) + more, () => go("preparations")]);
+  }
+  if (S.app_update) items.push(["news", `Skyward ${S.app_update.version} is out`, () => showAppUpdate(S.app_update)]);
+  if (
+    !changed(
+      "notices",
+      items.map((i) => i.slice(0, 2)),
+    )
+  )
+    return;
+  const box = $("#notices");
+  box.hidden = !items.length;
+  box.replaceChildren(
+    ...items.map(([kind, text, fn]) => {
+      const b = document.createElement("button");
+      b.className = "notice " + kind;
+      b.textContent = text;
+      b.title = kind === "news" ? "See what's new" : "See Preparations";
+      onClick(b, fn);
+      return b;
+    }),
+  );
+}
+
 // About's "Check for updates": GitHub at once, whatever the daily setting
 async function checkForUpdates() {
   overlay("Checking for updates", "Asking GitHub for the newest Skyward...", []);

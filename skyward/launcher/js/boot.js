@@ -36,6 +36,7 @@ async function poll() {
   renderAppUpdate(S.app_update);
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
+  renderNotices();
   renderProgress(S.progress, S.character);
   renderHomeSession(S.progress);
   renderJournal(S.journal);
