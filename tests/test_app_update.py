@@ -58,6 +58,46 @@ def test_fresh_cache_is_not_asked_again(cache):
     assert appstate.state["app_update"]["version"] == "9.0.0"
 
 
+def test_check_now_asks_at_once_even_with_a_fresh_cache(cache):
+    tmp, calls = cache
+    paths.write_json(app_update.CACHE, {"at": time.time(), "release": {"version": "v0.0.1", "url": URL}})
+    r = app_update.check_now()
+    assert calls == [1]
+    assert r["ok"] and r["latest"] == "9.0.0" and r["update"] == {"version": "9.0.0", "url": URL}
+    assert appstate.state["app_update"] == r["update"]
+    assert paths.read_json(app_update.CACHE)["release"]["version"] == "v9.0.0"
+
+
+def test_check_now_up_to_date(cache, monkeypatch):
+    tmp, calls = cache
+    monkeypatch.setattr(app_update, "fetch", lambda: {"version": "v" + app_update.__version__, "url": URL})
+    r = app_update.check_now()
+    assert r["ok"] and r["update"] is None and r["latest"] == r["current"] == app_update.__version__
+
+
+def test_check_now_offline(cache, monkeypatch):
+    def offline():
+        raise OSError("no network")
+
+    monkeypatch.setattr(app_update, "fetch", offline)
+    r = app_update.check_now()
+    assert not r["ok"] and "online" in r["error"]
+    assert not paths.read_json(app_update.CACHE)
+
+
+@pytest.mark.parametrize("how", ["no repo", "test run"])
+def test_check_now_never_asks_when_it_mustnt(cache, monkeypatch, how):
+    tmp, calls = cache
+    if how == "no repo":
+        monkeypatch.setattr(app_update, "REPO", "")
+    else:
+        monkeypatch.setattr(app_update.sys, "argv", ["skyward", "--dry-launch"])
+    r = app_update.check_now()
+    assert calls == []
+    assert appstate.state["app_update"] is None
+    assert r["ok"] == (how == "test run") and not r.get("update")
+
+
 @pytest.mark.parametrize("how", ["off", "no repo", "test run", "demo"])
 def test_never_asks_when_it_mustnt(cache, monkeypatch, how):
     tmp, calls = cache

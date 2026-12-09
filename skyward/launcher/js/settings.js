@@ -253,7 +253,12 @@ onClick("#settings-about", () => {
         Media. The Elder Scrolls, Skyrim and their logos are trademarks of ZeniMax Media Inc.</p>
     </div>`,
     [
-      ...(m.project ? [["Project page", () => api("/api/open", { what: "project" })]] : []),
+      ...(m.project
+        ? [
+            ["Check for updates", checkForUpdates],
+            ["Project page", () => api("/api/open", { what: "project" })],
+          ]
+        : []),
       ["Close", hideOverlay, true],
     ],
   );

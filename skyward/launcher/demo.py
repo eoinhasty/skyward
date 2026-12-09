@@ -784,6 +784,7 @@ QUIET = {  # POSTs that would touch the game, the saves, the vault or Explorer: 
     "/api/backup": {"ok": True, "copied": 0, "pruned": 0},
     "/api/restore": {"ok": True, "dry": True},
     "/api/open": {"ok": False, "error": "Not in the demo."},
+    "/api/app-update": {"ok": False, "error": "Not in the demo."},
 }
 
 
