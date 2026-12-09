@@ -17,6 +17,7 @@
 //!   --port=N           this port instead of a free one (tests: 47399)
 //!   --hidden           never show the window (tests); implies the server's --no-window, so no dialogs either
 //!   --devtools-port=N  the page can be driven over the DevTools protocol on this port (tests)
+//!   --with-tray        with --hidden: keep the tray icon and the window memory (their tests; the icon shows)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -25,7 +26,6 @@ use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::ipc::CapabilityBuilder;
@@ -36,6 +36,9 @@ use tauri_plugin_window_state::StateFlags;
 
 const MAIN: &str = "main";
 const TRAY: &str = "tray";
+/// The app's own blank page (splash/index.html), as WebView2 serves it. (The window's address can't be read
+/// for it at the start: it is about:blank until the page loads.)
+const SPLASH: &str = "http://tauri.localhost/index.html";
 /// What the top bar may do with the window, and nothing else.
 const WINDOW_PERMISSIONS: &[&str] = &[
     "core:window:allow-start-dragging",
@@ -50,6 +53,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 struct Opts {
     port: u16,
     hidden: bool,
+    tray: bool, // the tray icon and the window memory: off in hidden test runs unless asked for
     devtools_port: Option<u16>,
     server_args: Vec<String>,
 }
@@ -59,9 +63,11 @@ impl Opts {
         let mut o = Opts {
             port: 0,
             hidden: false,
+            tray: false,
             devtools_port: None,
             server_args: vec![],
         };
+        let mut with_tray = false;
         for a in std::env::args().skip(1) {
             if let Some(v) = a.strip_prefix("--port=") {
                 o.port = v.parse().unwrap_or(0);
@@ -69,10 +75,13 @@ impl Opts {
                 o.devtools_port = v.parse().ok();
             } else if a == "--hidden" {
                 o.hidden = true;
+            } else if a == "--with-tray" {
+                with_tray = true;
             } else {
                 o.server_args.push(a);
             }
         }
+        o.tray = !o.hidden || with_tray;
         if o.hidden && !o.server_args.iter().any(|a| a == "--no-window") {
             o.server_args.push("--no-window".into());
         }
@@ -99,7 +108,6 @@ struct Shell {
     opts: Opts,
     loaded: AtomicBool, // the launcher's page is in the window (not the blank one)
     icon: AtomicBool,   // the window has the launcher's own icon
-    splash: Mutex<Option<Url>>, // the blank page's address
 }
 
 fn free_port() -> u16 {
@@ -264,8 +272,7 @@ fn hide(app: &AppHandle) {
     };
     let _ = w.hide();
     show_tray(app, true);
-    let blank = shell.splash.lock().unwrap().clone();
-    if let Some(blank) = blank {
+    if let Ok(blank) = Url::parse(SPLASH) {
         if w.navigate(blank).is_ok() {
             shell.loaded.store(false, Ordering::SeqCst);
         }
@@ -352,7 +359,7 @@ fn main() {
     if let Some(p) = opts.devtools_port {
         browser_args.push_str(&format!(" --remote-debugging-port={p}"));
     }
-    let hidden = opts.hidden;
+    let (hidden, tray) = (opts.hidden, opts.tray);
     let mut context = tauri::generate_context!();
     if opts.dry() {
         // a test run is an app of its own: a second start finds the other test run, never the player's window
@@ -363,8 +370,8 @@ fn main() {
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             bring_forward(app)
         }));
-    if !hidden {
-        // the window comes back where it was left, at the same size, maximised or not (a test run leaves it be)
+    if tray {
+        // the window comes back where it was left, at the same size, maximised or not (a test run has its own)
         builder = builder.plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
@@ -376,7 +383,6 @@ fn main() {
             opts,
             loaded: AtomicBool::new(false),
             icon: AtomicBool::new(false),
-            splash: Mutex::new(None),
         })
         .setup(move |app| {
             // the top bar's buttons and dragging, for the blank page and for the launcher on this run's port only
@@ -394,7 +400,7 @@ fn main() {
                 }
                 app.add_capability(cap)?;
             }
-            let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
+            WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
                 .title("Skyward")
                 .decorations(false) // the launcher's own top bar instead (titlebar.js)
                 .initialization_script(include_str!("titlebar.js"))
@@ -408,8 +414,7 @@ fn main() {
                 .data_directory(data)
                 .additional_browser_args(&browser_args)
                 .build()?;
-            *app.state::<Shell>().splash.lock().unwrap() = w.url().ok();
-            if !hidden {
+            if tray {
                 make_tray(app)?;
             }
             let handle = app.handle().clone();
