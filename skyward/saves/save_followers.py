@@ -1,6 +1,7 @@
 """Followers, adopted pets, horses and farm staff from a save (the 'followers' report section)."""
 
 import math
+import re
 import struct
 
 from . import ess, save_build_details, save_collection, skydata
@@ -86,10 +87,30 @@ def actor_base(lo, fid):
 
 
 # Followers on their own framework (not the vanilla follower slot): (plugin, quest EDID, stage set once
-# the player has met them, NPC_ EDID). Their "following now" state isn't in a quest stage or script
-# variable (checked on a before/after pair of saves), so they are listed from the first meeting on,
-# even while dismissed.
+# the player has met them, NPC_ EDID). They are listed from the first meeting on; companion_status()
+# says whether they are with the player right now.
 OWN_FRAMEWORK_FOLLOWERS = (("Inigo.esp", "InigofollowerDialogue", 10, "Inigounique"),)
+
+# The actor's running AI procedure, saved in its process data as u16-length names under the root
+# "Stacked" procedure; a Follow procedure is followed by the 3-byte refid of whom it follows.
+# Checked 2026-12-09 on three saves taken follow / wait / follow in one spot.
+PROCEDURE = re.compile(rb"\x07\x00Stacked([\x01-\x20])\x00([A-Za-z]+)")
+AV_WAITING_FOR_PLAYER = 95
+
+
+def companion_status(s, data):
+    """'following you', 'waiting' or 'not with you' for an actor's ACHR change form data."""
+    base, _ = save_build_details.actor_values(data)
+    if base and base.get(AV_WAITING_FOR_PLAYER):
+        return "waiting"
+    for m in PROCEDURE.finditer(data):
+        name = m.group(2)[: m.group(1)[0]]
+        if name == b"Wait":
+            return "waiting"
+        end = m.start(2) + len(name)
+        if name == b"Follow" and end + 3 <= len(data) and s.resolve(int.from_bytes(data[end : end + 3], "big")) == 0x14:
+            return "following you"
+    return "not with you"
 
 
 def placed_actor(lo, plugin_name, npc_edid):
@@ -124,7 +145,7 @@ def current_companions(s, lo):
             state = quest_state(data, cflags)
             ref = placed_actor(lo, plugin, npc) if state and state[1].get(stage) else None
             if ref:
-                out.setdefault(ref, "own follower system; met")
+                out.setdefault(ref, "own follower system")
             continue
         if edid == "DialogueFollower":
             label = "hired follower"
@@ -156,7 +177,12 @@ def follower_inventories(s, lo):
             continue
         worn = set()
         entries = [(item, n) for item, n in save_collection.any_inventory(s, data, forms, worn) if n and cflags & 0x20]
-        found.append(("%s (%s)" % (names.name(actor_base(lo, fid)) or "%08X" % fid, companions[fid]), entries, worn))
+        who = "%s (%s; %s)" % (
+            names.name(actor_base(lo, fid)) or "%08X" % fid,
+            companions[fid],
+            companion_status(s, data),
+        )
+        found.append((who, entries, worn))
     yield "Follower and pet inventories (items given or taken; their starting gear is not listed):"
     if not found:
         yield "  no hired follower or adopted pet"

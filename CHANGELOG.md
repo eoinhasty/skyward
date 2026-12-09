@@ -7,7 +7,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 ## Unreleased
 
 ### Added
-- The save report's followers section lists followers that use their own follower system (Inigo for now) once you've met them, with what you've given them.
+- The save report's followers section lists followers that use their own follower system (Inigo for now) once you've met them, with what you've given them, and says for every companion whether they're following you, waiting or not with you.
 - **Notice strip** in the app's top bar, under the status. It shows a failed check (or else the first warning) and a newer Skyward; click one to open Preparations or the update box.
 
 ### Changed
