@@ -313,6 +313,7 @@ def update_row():
     r = subprocess.run(
         [sys.executable, "-E", "-s", "-m", "skyward.launch.update_check", paths.PROFILE],
         cwd=paths.ROOT,  # -m finds the package from here
+        stdin=subprocess.DEVNULL,  # not the app's pipe: Python's start-up blocks on it while the server reads it
         capture_output=True,
         text=True,
         timeout=300,

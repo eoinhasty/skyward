@@ -174,6 +174,7 @@ def _tasklist(flt):
     """[(image name, pid)] of the processes matching a tasklist filter such as 'imagename eq SkyrimSE.exe'."""
     r = subprocess.run(
         ["tasklist", "/fi", flt, "/fo", "csv", "/nh"],
+        stdin=subprocess.DEVNULL,  # never the app's pipe, which the launcher is reading
         capture_output=True,
         text=True,
         creationflags=subprocess.CREATE_NO_WINDOW,
@@ -199,7 +200,7 @@ def pid_alive(pid, exe=None):
 def kill(pid=None, exe=None, force=False):
     """End one process by id, or every process with an image name. force = /f (no chance to save or clean up)."""
     cmd = ["taskkill"] + (["/pid", str(pid)] if pid is not None else ["/im", exe]) + (["/f"] if force else [])
-    subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 # --------------------------------------------------------------------------------------- json
