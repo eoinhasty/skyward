@@ -194,6 +194,14 @@ if (location.hash.includes("update-test"))
     renderAppUpdate();
     $("#app-update").click();
   }, 3000);
+if (location.hash.includes("notice-test")) {
+  // test: the app's notice strip with a made-up newer version (and whatever the checks found)
+  const real = renderNotices;
+  renderNotices = () => {
+    S.app_update = { version: "9.9.9", url: "https://github.com/" }; // the polls would take it away again
+    real();
+  };
+}
 if (location.hash.includes("update-check-test"))
   // test: About's "Check for updates" (a test run answers that this version is the newest)
   setTimeout(() => {

@@ -22,7 +22,8 @@
     #titlebar .tb-mark { padding-left: 16px; font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
     #titlebar .tb-profile { margin-left: 14px; letter-spacing: 0.12em; text-transform: none; color: var(--ink-faint, #6e6a62); }
     #titlebar .tb-profile:not(:empty)::before { content: "\\25C7"; margin-right: 10px; font-size: 10px; }
-    #titlebar .tb-middle { display: flex; justify-content: center; }
+    #titlebar .tb-middle { display: flex; justify-content: center; position: relative; }
+    #titlebar .tb-middle .notices { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); }
     #titlebar .tb-middle .status { font-size: 13px; }
     #titlebar .tb-buttons { display: flex; justify-content: flex-end; height: 100%; }
     #titlebar .tb-buttons button {
@@ -72,9 +73,11 @@
     window.addEventListener("resize", maximised);
     maximised();
 
-    // the launcher's status line moves up here, where the app shows it
-    const status = document.getElementById("status");
-    if (status) bar.querySelector("#tb-middle").appendChild(status);
+    // the launcher's status line and notice strip move up here, where the app shows them
+    for (const id of ["status", "notices"]) {
+      const el = document.getElementById(id);
+      if (el) bar.querySelector("#tb-middle").appendChild(el);
+    }
 
     fetch("/api/settings")
       .then((r) => r.json())

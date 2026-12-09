@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+### Added
+- **Notice strip** in the app's top bar, under the status. It shows a failed check (or else the first warning) and a newer Skyward; click one to open Preparations or the update box.
+
 ## 0.6.1 (2026-12-09)
 
 ### Added
