@@ -65,6 +65,8 @@ setInterval(async () => {
   try {
     const r = await (await fetch("/api/running")).json();
     document.getElementById("note").textContent = r.backup ? "Saves backed up as you play" : "Watching for the game to close";
+    const x = document.getElementById("tb-close"); // the app's close button (titlebar.js): /api/hide hides while watched
+    if (x) x.title = x.ariaLabel = r.watching ? "Hide to the tray" : "Close";
     if (!r.watching && !r.game_running) full(); // the game has closed
   } catch {
     document.getElementById("note").textContent = "The launcher service stopped.";

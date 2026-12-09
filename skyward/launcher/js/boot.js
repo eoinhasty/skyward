@@ -37,6 +37,9 @@ async function poll() {
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
   renderNotices();
+  // the app's close button (titlebar.js) says what it does: /api/hide hides while the game is watched, else quits
+  const x = $("#tb-close");
+  if (x) x.dataset.tip = x.ariaLabel = S.watching ? "Hide to the tray" : "Close"; // the page's tooltip (core.js)
   renderProgress(S.progress, S.character);
   renderHomeSession(S.progress);
   renderJournal(S.journal);
