@@ -32,10 +32,11 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 
 ## Requirements
 
-- Windows 10 or 11, with Microsoft Edge.
-- Python 3.12, with Pillow, numpy and fontTools (`pip install -r requirements.txt`).
-- [ffmpeg](https://ffmpeg.org) on the PATH, once, to build the launcher's sounds from the game's (step 2 of
-  Setup), for example `winget install Gyan.FFmpeg`.
+- Windows 10 or 11.
+- For the source zip only: Python 3.12, with Pillow, numpy and fontTools (`pip install -r requirements.txt`),
+  and Microsoft Edge. The installer brings its own copy of all of these.
+- [ffmpeg](https://ffmpeg.org) on the PATH, once, to build the launcher's sounds from the game's (the first
+  start, or step 2 of Setup), for example `winget install Gyan.FFmpeg`.
 - Skyrim Special Edition (Steam or GOG). Mod Organizer 2 (a portable or a global instance) and SKSE are
   optional: without Mod Organizer, Skyward reads the game's own plugin list and starts SKSE, or the game
   itself, from the game folder. Mod updates on Nexus are checked only with Mod Organizer.
@@ -44,6 +45,24 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
   diamonds mark the places). Without terrain LOD the Atlas says so instead.
 
 ## Setup
+
+### With the installer
+
+Download `Skyward_X_x64-setup.exe` from the newest release on
+[Releases](https://github.com/eoinhasty/skyward/releases) and run it. It installs for your user only (no admin
+rights) and adds Skyward to the Start menu. The installer isn't signed, so Windows may show "Windows protected
+your PC" the first time: choose **More info**, then **Run anyway**. A newer version installs over the old one,
+and uninstalling (Windows Settings → Apps) keeps your folders, settings and backups.
+
+On its first start Skyward finds your game and Mod Organizer, as in step 1 below, and builds its art and
+sound from your own game files (step 2), which takes about half a minute. To build them again later, for
+example after generating terrain LOD for the Atlas, run:
+
+```
+"%LOCALAPPDATA%\Skyward\skyward-server\skyward-server.exe" -m skyward.launcher.build_assets
+```
+
+### From the source zip
 
 Download the source zip of the newest release from [Releases](https://github.com/eoinhasty/skyward/releases)
 and unzip it anywhere (or `git clone https://github.com/eoinhasty/skyward`). A newer version can go over the

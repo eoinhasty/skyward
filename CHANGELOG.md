@@ -6,16 +6,19 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.6.0 (2026-12-09)
+
 ### Added
 - A desktop app with a Windows installer (`npx tauri build`): it brings its own copy of the launcher, so Python
-  isn't needed, sits in the tray while the game runs, and remembers where its window was.
+  isn't needed, builds the art from your game on its first start, sits in the tray while the game runs, and
+  remembers where its window was.
 - The self-test can check an installed app (`python tests/selftest.py --installed`).
-
-### Fixed
-- In the desktop app, the check for mod updates on Nexus no longer hangs until the app quits.
 
 ### Changed
 - The release zips leave out the tests, the page's test hooks and the development tooling (a clone has them).
+
+### Fixed
+- In the desktop app, the check for mod updates on Nexus no longer hangs until the app quits.
 
 ## 0.5.3 (2026-12-07)
 
