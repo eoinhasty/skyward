@@ -17,6 +17,11 @@ from ..paths import MO2
 PROFILE = sys.argv[1] if len(sys.argv) > 1 else "Default"  # the launcher passes the chosen one
 
 API = "https://api.nexusmods.com/v2/graphql"
+# Mod Organizer's meta.ini gameName -> the Nexus site the mod came from (a few SE mods are only on the old
+# Skyrim site, e.g. SkyUILib): (domain, game id)
+SITES = {"skyrimse": ("skyrimspecialedition", 1704), "skyrim": ("skyrim", 110)}
+GAME_IDS = dict(SITES.values())
+DOMAINS = {v: k for k, v in GAME_IDS.items()}
 
 
 def gql(q):
@@ -56,26 +61,29 @@ for name in order:
                     fid = int(v)
                 except ValueError:
                     pass
-    mods.append((name, mid, g.get("version", ""), fid, g.get("installationFile", "")))
+    site = SITES.get(g.get("gameName", "SkyrimSE").lower(), SITES["skyrimse"])
+    mods.append((name, (site[0], mid), g.get("version", ""), fid, g.get("installationFile", "")))
 
-ids = sorted({m[1] for m in mods if m[1] > 0})
+ids = sorted({m[1] for m in mods if m[1][1] > 0})
 info = {}
 for i in range(0, len(ids), 25):
     chunk = ids[i : i + 25]
-    q = "{ legacyModsByDomain(ids:[%s]) { nodes { modId name version updatedAt status } } }" % ",".join(
-        '{gameDomain:"skyrimspecialedition", modId:%d}' % x for x in chunk
+    q = "{ legacyModsByDomain(ids:[%s]) { nodes { modId gameId name version updatedAt status } } }" % ",".join(
+        '{gameDomain:"%s", modId:%d}' % x for x in chunk
     )
     for n in gql(q)["legacyModsByDomain"]["nodes"]:
-        info[n["modId"]] = n
+        info[(DOMAINS[n["gameId"]], n["modId"])] = n
 
 files = {}
-for mid in ids:
-    files[mid] = gql("{ modFiles(modId:%d, gameId:1704) { fileId name version category date } }" % mid)["modFiles"]
+for domain, mid in ids:
+    files[(domain, mid)] = gql(
+        "{ modFiles(modId:%d, gameId:%d) { fileId name version category date } }" % (mid, GAME_IDS[domain])
+    )["modFiles"]
 
 print("%-55s %-14s %-14s %s" % ("MO2 mod", "installed", "nexus", "status"))
 flagged = []
 for name, mid, ver, fid, _inst in mods:
-    if mid <= 0:
+    if mid[1] <= 0:
         print("%-55s %-14s %-14s %s" % (name[:55], ver[:14], "-", "not from Nexus / no modid"))
         continue
     n = info.get(mid, {})
