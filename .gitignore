@@ -32,3 +32,7 @@ build/
 
 # Node (ESLint and Prettier)
 node_modules/
+
+# The app (src-tauri): Rust's build output and Tauri's generated schemas
+src-tauri/target/
+src-tauri/gen/

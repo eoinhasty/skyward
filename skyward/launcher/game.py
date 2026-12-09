@@ -176,10 +176,10 @@ def watch_loop():
         set_state(watching=False)
         window_gone = time.time() - desktop.last_ping[0] > 8
         if window_gone:
-            if watch["seen"] and load_settings()["recap"] and "--no-window" not in sys.argv:
+            if watch["seen"] and load_settings()["recap"] and desktop.windowed():
                 desktop.last_ping[0] = time.time() + 20
                 desktop.edge_proc[0] = desktop.open_window("http://127.0.0.1:%d/#recap" % PORT)
-            elif "--no-window" not in sys.argv:
+            elif desktop.windowed():
                 log("nothing to show - exiting")
                 os._exit(0)
 

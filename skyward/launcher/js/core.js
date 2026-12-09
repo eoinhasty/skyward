@@ -252,9 +252,13 @@ function drawStars() {
   const g = c.getContext("2d");
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 900; i++) {
-    const x = rnd() * c.width,
-      y = rnd() * c.height,
+  // spread over the screen, not the window, so resizing shows more or less sky instead of moving every star
+  const w = Math.max(innerWidth, screen.availWidth || 0) * dpr,
+    h = Math.max(innerHeight, screen.availHeight || 0) * dpr;
+  const n = Math.round((900 * w * h) / (1440 * 880 * dpr * dpr)); // as many as before in a 1440 x 880 window
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * w,
+      y = rnd() * h,
       r = Math.pow(rnd(), 3) * 1.6 * dpr + 0.3;
     g.fillStyle = `rgba(${200 + rnd() * 55},${210 + rnd() * 45},255,${0.25 + rnd() * 0.6})`;
     g.beginPath();

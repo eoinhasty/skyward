@@ -6,3 +6,5 @@
 archive/
 .selftest/
 skyward/launcher/assets/
+src-tauri/target/
+src-tauri/gen/

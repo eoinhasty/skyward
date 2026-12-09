@@ -2,13 +2,16 @@
   "name": "skyward",
   "private": true,
   "license": "MIT",
-  "description": "Dev tools for the launcher's front end: ESLint and Prettier",
+  "description": "Dev tools: ESLint and Prettier for the launcher's front end, and the Tauri CLI for the app",
   "scripts": {
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "tauri": "tauri",
+    "server": "python -m PyInstaller src-tauri/server.spec --noconfirm --distpath src-tauri/target/server --workpath src-tauri/target/pyinstaller"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "^2.13.0",
     "eslint": "^10.16.0",
     "espree": "^11.2.0",
     "globals": "^17.15.0",

@@ -1,6 +1,10 @@
 r"""Launcher self-test: every page and the main flows, in hidden Edge, against a test server.
 
 Run:  python tests/selftest.py          (about 10 s; Windows with Edge and this PC's saves)
+      python tests/selftest.py --app    the same inside the Skyward app's own window (src-tauri, built first
+                                        with cargo build), hidden, driven over DevTools on port 9339
+      python tests/selftest.py --bundle the same, with the app's bundled server (npm run server) in place of
+                                        Python and the repository's code
 
 Starts the launcher on port 47399 with --no-window --dry-launch (never the real port 47321, never the game,
 never the real save folder or settings), opens the launcher once in headless Edge with #selftest, which
@@ -21,6 +25,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 47399
 BASE = "http://127.0.0.1:%d/" % PORT
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+BUNDLE = "--bundle" in sys.argv
+APP = "--app" in sys.argv or BUNDLE
+BUNDLE_EXE = os.path.join(ROOT, "src-tauri", "target", "server", "skyward-server", "skyward-server.exe")
+DEVTOOLS = 9339
+
+
+def app_exe():
+    """The newest build of the app (release or debug), or None."""
+    builds = [os.path.join(ROOT, "src-tauri", "target", b, "skyward.exe") for b in ("release", "debug")]
+    builds = [b for b in builds if os.path.isfile(b)]
+    return max(builds, key=os.path.getmtime) if builds else None
 
 
 # ------------------------------------------------------------------ the browser
@@ -29,6 +44,7 @@ def page_report(hash_, attr, profile):
     cmd = [
         EDGE,
         "--headless=new",
+        "--mute-audio",
         "--use-angle=swiftshader",
         "--enable-unsafe-swiftshader",
         "--window-size=1600,900",
@@ -40,6 +56,27 @@ def page_report(hash_, attr, profile):
     dom = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180).stdout
     m = re.search(r'data-%s="([^"]*)"' % re.escape(attr), dom)
     return json.loads(html.unescape(m.group(1))) if m else None
+
+
+def app_report(hash_, attr, seconds=180):
+    """The same in the app's hidden window: load BASE#hash_ there and wait for body[data-<attr>]."""
+    from cdp import Page
+
+    page = Page(DEVTOOLS)
+    try:
+        page.evaluate("location.hash = %s; location.reload()" % json.dumps(hash_))
+        end = time.time() + seconds
+        while time.time() < end:
+            time.sleep(1)
+            try:
+                found = page.evaluate("document.body && document.body.dataset[%s] || null" % json.dumps(attr))
+            except RuntimeError:  # between pages
+                continue
+            if found:
+                return json.loads(found)
+        return None
+    finally:
+        page.close()
 
 
 # ------------------------------------------------------------------ what each test expects
@@ -138,7 +175,18 @@ def port_in_use():
 
 
 def start_server(log):
-    """A test launcher on PORT: no window, never the game, the real saves only read."""
+    """A test launcher on PORT: no window, never the game, the real saves only read. With --app, the app runs it,
+    in a window that's never shown."""
+    if APP:
+        env = dict(os.environ, SKYWARD_ROOT=ROOT, SKYWARD_PYTHON=sys.executable)
+        if BUNDLE:
+            env["SKYWARD_SERVER"] = BUNDLE_EXE
+        return subprocess.Popen(
+            [app_exe(), "--hidden", "--port=%d" % PORT, "--dry-launch", "--devtools-port=%d" % DEVTOOLS],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=env,
+        )
     return subprocess.Popen(
         [sys.executable, "-E", "-s", "-m", "skyward.launcher", "--port=%d" % PORT, "--no-window", "--dry-launch"],
         stdout=log,
@@ -159,7 +207,13 @@ def stop_server(server):
 
 
 def main():
-    if not os.path.exists(EDGE):
+    if APP and not app_exe():
+        print("selftest: the app isn't built (cargo build in src-tauri)")
+        return 1
+    if BUNDLE and not os.path.isfile(BUNDLE_EXE):
+        print("selftest: the server isn't bundled (npm run server)")
+        return 1
+    if not APP and not os.path.exists(EDGE):
         print("selftest: Edge not found, skipped")
         return 0
     if port_in_use():
@@ -178,7 +232,10 @@ def main():
             print("selftest: the server did not finish loading; see " + log.name)
             return 1
 
-        tests = results(page_report("continue/selftest", "selftest", os.path.join(work, "edge")))
+        if APP:
+            tests = results(app_report("continue/selftest", "selftest"))
+        else:
+            tests = results(page_report("continue/selftest", "selftest", os.path.join(work, "edge")))
         for name, problems in tests:
             print("%s  %s" % ("PASS" if not problems else "FAIL", name))
             for p in problems:
