@@ -44,6 +44,26 @@ def fetch():
     return {"version": data.get("tag_name"), "url": data.get("html_url")}
 
 
+def check_now():
+    """Asked for in About: GitHub at once, whatever the setting -> {"ok", "current", "latest", "update"} or
+    {"ok": False, "error"}. A test run never asks: it answers that this version is the newest."""
+    if not REPO:
+        return {"ok": False, "error": "This copy of Skyward has no project page to ask."}
+    if "--dry-launch" in sys.argv:
+        return {"ok": True, "current": __version__, "latest": __version__, "update": None, "dry": True}
+    try:
+        release = fetch()
+    except Exception as e:
+        log("could not ask GitHub for a newer Skyward: %s" % e)
+        return {"ok": False, "error": "GitHub didn't answer. Are you online?"}
+    os.makedirs(paths.DATA, exist_ok=True)
+    paths.write_json(CACHE, {"at": time.time(), "release": release})
+    update = newer(release)
+    set_state(app_update=update)
+    v = version_tuple(release.get("version"))
+    return {"ok": True, "current": __version__, "latest": "%d.%d.%d" % v if v else None, "update": update}
+
+
 def check_later(enabled=True):
     """Show the cached answer at once; ask GitHub again in the background when it is more than EVERY old."""
     if not enabled or not REPO or "--dry-launch" in sys.argv or "--demo" in sys.argv:

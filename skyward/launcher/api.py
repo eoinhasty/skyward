@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from .. import REPO, __version__, paths
 from ..saves import save_backup
-from . import appstate, demo, desktop, game, loading, restore, setup
+from . import app_update, appstate, demo, desktop, game, loading, restore, setup
 from .appstate import PORT, cache, set_state
 from .server_data import build_backups, log, priorities, shot_image
 from .settings import DEFAULTS, RANGES, choices, load_settings, save_settings
@@ -244,6 +244,8 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 desktop.hide_window()
             return self.send_json({"ok": True, "watching": game.watch["on"]})
+        if p == "/api/app-update":
+            return self.send_json(app_update.check_now())
         if p == "/api/recap-seen":
             set_state(recap=None)
             return self.send_json({"ok": True})

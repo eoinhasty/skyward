@@ -194,6 +194,12 @@ if (location.hash.includes("update-test"))
     renderAppUpdate();
     $("#app-update").click();
   }, 3000);
+if (location.hash.includes("update-check-test"))
+  // test: About's "Check for updates" (a test run answers that this version is the newest)
+  setTimeout(() => {
+    $("#settings-about").click();
+    [...$$("#overlay-actions button")].find((b) => b.textContent === "Check for updates").click();
+  }, 3000);
 if (location.hash.includes("lb-test")) setTimeout(() => $(".snaps img")?.click(), 4000); // test: open the picture viewer
 {
   const t = decodeURIComponent(location.hash).match(/atlas\/(hold|f)=([^/]+)/); // test: #atlas/hold=The Rift, #atlas/f=open

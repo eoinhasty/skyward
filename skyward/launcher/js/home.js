@@ -21,15 +21,28 @@ function renderAppUpdate(u) {
   b.hidden = !u;
   if (!u) return;
   b.textContent = `Skyward ${u.version} is out`;
-  onClick(b, () =>
-    overlay(
-      `Skyward ${esc(u.version)}`,
-      "A newer Skyward is out. Its page has the download and what changed; your settings and backups carry over.",
-      [
-        ["Open its page", () => (hideOverlay(), api("/api/open", { what: "release" })), true],
-        ["Later", hideOverlay],
-      ],
-    ),
+  onClick(b, () => showAppUpdate(u));
+}
+function showAppUpdate(u) {
+  overlay(
+    `Skyward ${esc(u.version)}`,
+    "A newer Skyward is out. Its page has the download and what changed; your settings and backups carry over.",
+    [
+      ["Open its page", () => (hideOverlay(), api("/api/open", { what: "release" })), true],
+      ["Later", hideOverlay],
+    ],
+  );
+}
+
+// About's "Check for updates": GitHub at once, whatever the daily setting
+async function checkForUpdates() {
+  overlay("Checking for updates", "Asking GitHub for the newest Skyward...", []);
+  const r = await api("/api/app-update", {});
+  if (r.update) return showAppUpdate(r.update);
+  overlay(
+    r.ok ? "Up to date" : "Couldn't check",
+    r.ok ? `Skyward ${esc(r.current)} is the newest version.` : esc(r.error || "Something went wrong."),
+    [["Close", hideOverlay, true]],
   );
 }
 
