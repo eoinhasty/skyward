@@ -9,6 +9,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 ### Added
 - **Notice strip** in the app's top bar, under the status. It shows a failed check (or else the first warning) and a newer Skyward; click one to open Preparations or the update box.
 
+### Fixed
+- The mod update check looks up mods from the old Skyrim site (such as SkyUILib) there, instead of flagging them against an unrelated mod with the same number.
+
 ## 0.6.1 (2026-12-09)
 
 ### Added
