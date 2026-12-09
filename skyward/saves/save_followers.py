@@ -85,14 +85,47 @@ def actor_base(lo, fid):
     return lo.runtime_id(ref[0], struct.unpack("<I", ref[3]["NAME"][0][:4])[0])
 
 
+# Followers on their own framework (not the vanilla follower slot): (plugin, quest EDID, stage set once
+# the player has met them, NPC_ EDID). Their "following now" state isn't in a quest stage or script
+# variable (checked on a before/after pair of saves), so they are listed from the first meeting on,
+# even while dismissed.
+OWN_FRAMEWORK_FOLLOWERS = (("Inigo.esp", "InigofollowerDialogue", 10, "Inigounique"),)
+
+
+def placed_actor(lo, plugin_name, npc_edid):
+    """Runtime id of the one actor reference a plugin places for an NPC_ EDID, or None."""
+    plugin = lo.plugin(plugin_name)
+    bases = {fid for fid, _, subs in plugin.records("NPC_") if skydata.edid(subs).lower() == npc_edid.lower()}
+    refs = [
+        lo.runtime_id(plugin_name, fid)
+        for fid, _, subs in plugin.all_of("ACHR")
+        if "NAME" in subs and struct.unpack("<I", subs["NAME"][0][:4])[0] in bases
+    ]
+    return refs[0] if len(refs) == 1 else None
+
+
 def current_companions(s, lo):
-    """{actor ref: label} for the hired follower / animal (refs held by the vanilla DialogueFollower quest)
-    and adopted Pets of Skyrim pets (their PetControlQuest has stage 10 done). Quest-only companions
-    such as Farkas in Proving Honor are not included."""
+    """{actor ref: label} for the hired follower / animal (refs held by the vanilla DialogueFollower quest),
+    adopted Pets of Skyrim pets (their PetControlQuest has stage 10 done) and recruited followers on their
+    own framework (OWN_FRAMEWORK_FOLLOWERS). Quest-only companions such as Farkas in Proving Honor are not
+    included."""
     out = {}
+    loaded = {name.lower() for name in (*s.plugins, *s.light_plugins)}
+    own = {
+        quest.lower(): (plugin, stage, npc)
+        for plugin, quest, stage, npc in OWN_FRAMEWORK_FOLLOWERS
+        if plugin.lower() in loaded
+    }
     for fid, _t, cflags, _v, data in s.change_forms({8}):
         rec = lo.record(fid) if fid else None
         edid = skydata.edid(rec[3]) if rec else ""
+        if edid.lower() in own:
+            plugin, stage, npc = own[edid.lower()]
+            state = quest_state(data, cflags)
+            ref = placed_actor(lo, plugin, npc) if state and state[1].get(stage) else None
+            if ref:
+                out.setdefault(ref, "own follower system; met")
+            continue
         if edid == "DialogueFollower":
             label = "hired follower"
         elif edid.startswith("ccVSVSSE002_PetControlQuest_"):
