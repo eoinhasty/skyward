@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 
 ## Unreleased
 
+## 0.6.1 (2026-12-09)
+
 ### Added
 - **Check for updates** in Settings → About asks GitHub straight away, instead of waiting for the daily check.
 
