@@ -11,6 +11,9 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
   isn't needed, sits in the tray while the game runs, and remembers where its window was.
 - The self-test can check an installed app (`python tests/selftest.py --installed`).
 
+### Fixed
+- In the desktop app, the check for mod updates on Nexus no longer hangs until the app quits.
+
 ### Changed
 - The release zips leave out the tests, the page's test hooks and the development tooling (a clone has them).
 
