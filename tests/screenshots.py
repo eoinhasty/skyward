@@ -25,6 +25,7 @@ def shot(page, profile):
         [
             EDGE,
             "--headless=new",
+            "--mute-audio",
             "--use-angle=swiftshader",
             "--enable-unsafe-swiftshader",
             "--hide-scrollbars",

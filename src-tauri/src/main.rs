@@ -15,7 +15,8 @@
 //!
 //! Options, besides those passed on to the server (--dry-launch, --demo, --setup, ...):
 //!   --port=N           this port instead of a free one (tests: 47399)
-//!   --hidden           never show the window (tests); implies the server's --no-window, so no dialogs either
+//!   --hidden           never show the window or play a sound (tests); implies the server's --no-window, so no
+//!                      dialogs either
 //!   --devtools-port=N  the page can be driven over the DevTools protocol on this port (tests)
 //!   --with-tray        with --hidden: keep the tray icon and the window memory (their tests; the icon shows)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -124,13 +125,44 @@ fn repo_root() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
 }
 
+/// The bundled server (src-tauri/server.spec): SKYWARD_SERVER, else skyward-server\skyward-server.exe beside the
+/// app (as installed). None with SKYWARD_PYTHON set, or with no bundle (a build from the repository).
+fn bundled_server() -> Option<PathBuf> {
+    if let Some(exe) = std::env::var_os("SKYWARD_SERVER") {
+        return Some(exe.into());
+    }
+    if std::env::var_os("SKYWARD_PYTHON").is_some() {
+        return None;
+    }
+    let exe = std::env::current_exe()
+        .ok()?
+        .parent()?
+        .join("skyward-server")
+        .join("skyward-server.exe");
+    exe.is_file().then_some(exe)
+}
+
+/// The server: the bundled one, else Python running the repository's code.
 fn start_server(port: u16, args: &[String]) -> std::io::Result<Child> {
-    let python = std::env::var_os("SKYWARD_PYTHON").unwrap_or_else(|| "pythonw".into());
-    Command::new(python)
-        .args(["-m", "skyward.launcher", "--shell"])
+    let mut cmd = match bundled_server() {
+        Some(exe) => {
+            let mut c = Command::new(&exe);
+            if let Some(dir) = exe.parent() {
+                c.current_dir(dir);
+            }
+            c
+        }
+        None => {
+            let mut c = Command::new(
+                std::env::var_os("SKYWARD_PYTHON").unwrap_or_else(|| "pythonw".into()),
+            );
+            c.args(["-m", "skyward.launcher"]).current_dir(repo_root());
+            c
+        }
+    };
+    cmd.arg("--shell")
         .arg(format!("--port={port}"))
         .args(args)
-        .current_dir(repo_root())
         .env("PYTHONUNBUFFERED", "1")
         .stdin(Stdio::piped()) // the server sees it close when the app ends, however it ends
         .stdout(Stdio::piped())
@@ -358,6 +390,9 @@ fn main() {
     );
     if let Some(p) = opts.devtools_port {
         browser_args.push_str(&format!(" --remote-debugging-port={p}"));
+    }
+    if opts.hidden {
+        browser_args.push_str(" --mute-audio"); // a test run is never heard
     }
     let (hidden, tray) = (opts.hidden, opts.tray);
     let mut context = tauri::generate_context!();

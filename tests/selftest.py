@@ -3,6 +3,8 @@ r"""Launcher self-test: every page and the main flows, in hidden Edge, against a
 Run:  python tests/selftest.py          (about 10 s; Windows with Edge and this PC's saves)
       python tests/selftest.py --app    the same inside the Skyward app's own window (src-tauri, built first
                                         with cargo build), hidden, driven over DevTools on port 9339
+      python tests/selftest.py --bundle the same, with the app's bundled server (npm run server) in place of
+                                        Python and the repository's code
 
 Starts the launcher on port 47399 with --no-window --dry-launch (never the real port 47321, never the game,
 never the real save folder or settings), opens the launcher once in headless Edge with #selftest, which
@@ -23,7 +25,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 47399
 BASE = "http://127.0.0.1:%d/" % PORT
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-APP = "--app" in sys.argv
+BUNDLE = "--bundle" in sys.argv
+APP = "--app" in sys.argv or BUNDLE
+BUNDLE_EXE = os.path.join(ROOT, "src-tauri", "target", "server", "skyward-server", "skyward-server.exe")
 DEVTOOLS = 9339
 
 
@@ -40,6 +44,7 @@ def page_report(hash_, attr, profile):
     cmd = [
         EDGE,
         "--headless=new",
+        "--mute-audio",
         "--use-angle=swiftshader",
         "--enable-unsafe-swiftshader",
         "--window-size=1600,900",
@@ -173,11 +178,14 @@ def start_server(log):
     """A test launcher on PORT: no window, never the game, the real saves only read. With --app, the app runs it,
     in a window that's never shown."""
     if APP:
+        env = dict(os.environ, SKYWARD_ROOT=ROOT, SKYWARD_PYTHON=sys.executable)
+        if BUNDLE:
+            env["SKYWARD_SERVER"] = BUNDLE_EXE
         return subprocess.Popen(
             [app_exe(), "--hidden", "--port=%d" % PORT, "--dry-launch", "--devtools-port=%d" % DEVTOOLS],
             stdout=log,
             stderr=subprocess.STDOUT,
-            env=dict(os.environ, SKYWARD_ROOT=ROOT, SKYWARD_PYTHON=sys.executable),
+            env=env,
         )
     return subprocess.Popen(
         [sys.executable, "-E", "-s", "-m", "skyward.launcher", "--port=%d" % PORT, "--no-window", "--dry-launch"],
@@ -201,6 +209,9 @@ def stop_server(server):
 def main():
     if APP and not app_exe():
         print("selftest: the app isn't built (cargo build in src-tauri)")
+        return 1
+    if BUNDLE and not os.path.isfile(BUNDLE_EXE):
+        print("selftest: the server isn't bundled (npm run server)")
         return 1
     if not APP and not os.path.exists(EDGE):
         print("selftest: Edge not found, skipped")

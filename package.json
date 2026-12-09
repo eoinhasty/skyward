@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "server": "python -m PyInstaller src-tauri/server.spec --noconfirm --distpath src-tauri/target/server --workpath src-tauri/target/pyinstaller"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
