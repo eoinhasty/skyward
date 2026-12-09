@@ -5,6 +5,7 @@ Run:  python tests/selftest.py          (about 10 s; Windows with Edge and this 
                                         with cargo build), hidden, driven over DevTools on port 9339
       python tests/selftest.py --bundle the same, with the app's bundled server (npm run server) in place of
                                         Python and the repository's code
+      python tests/selftest.py --installed  the same with the installed app, as a user runs it
 
 Starts the launcher on port 47399 with --no-window --dry-launch (never the real port 47321, never the game,
 never the real save folder or settings), opens the launcher once in headless Edge with #selftest, which
@@ -26,13 +27,17 @@ PORT = 47399
 BASE = "http://127.0.0.1:%d/" % PORT
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 BUNDLE = "--bundle" in sys.argv
-APP = "--app" in sys.argv or BUNDLE
+INSTALLED = "--installed" in sys.argv
+APP = "--app" in sys.argv or BUNDLE or INSTALLED
 BUNDLE_EXE = os.path.join(ROOT, "src-tauri", "target", "server", "skyward-server", "skyward-server.exe")
+INSTALLED_EXE = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Skyward", "skyward.exe")
 DEVTOOLS = 9339
 
 
 def app_exe():
-    """The newest build of the app (release or debug), or None."""
+    """The newest build of the app (release or debug), or None. With --installed, the installed copy."""
+    if INSTALLED:
+        return INSTALLED_EXE if os.path.isfile(INSTALLED_EXE) else None
     builds = [os.path.join(ROOT, "src-tauri", "target", b, "skyward.exe") for b in ("release", "debug")]
     builds = [b for b in builds if os.path.isfile(b)]
     return max(builds, key=os.path.getmtime) if builds else None
@@ -179,7 +184,9 @@ def start_server(log):
     in a window that's never shown."""
     if APP:
         env = dict(os.environ, SKYWARD_ROOT=ROOT, SKYWARD_PYTHON=sys.executable)
-        if BUNDLE:
+        if INSTALLED:  # as a user runs it: its own bundled server, nothing from the repository
+            env = {k: v for k, v in os.environ.items() if not k.startswith("SKYWARD_")}
+        elif BUNDLE:
             env["SKYWARD_SERVER"] = BUNDLE_EXE
         return subprocess.Popen(
             [app_exe(), "--hidden", "--port=%d" % PORT, "--dry-launch", "--devtools-port=%d" % DEVTOOLS],
@@ -208,7 +215,7 @@ def stop_server(server):
 
 def main():
     if APP and not app_exe():
-        print("selftest: the app isn't built (cargo build in src-tauri)")
+        print("selftest: the app isn't " + ("installed" if INSTALLED else "built (cargo build in src-tauri)"))
         return 1
     if BUNDLE and not os.path.isfile(BUNDLE_EXE):
         print("selftest: the server isn't bundled (npm run server)")
