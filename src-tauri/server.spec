@@ -4,10 +4,17 @@
 # Only files git tracks go in (never a local game file). js/testing.js too, so the self-test can run on the bundle
 # (python tests/selftest.py --bundle): the server only serves it in a test run. A console program: the app
 # starts it with no window and reads its output; the launcher's own subprocesses run it with -m (skyward/frozen.py).
+import importlib.util
 import os
 import subprocess
 
 from PyInstaller.utils.hooks import collect_submodules
+
+# PyInstaller only warns about a missing library, and the bundle would then fail on a new PC (the first start
+# builds the art: fontTools for the fonts, Pillow and numpy for the images)
+missing = [m for m in ("fontTools", "PIL", "numpy") if importlib.util.find_spec(m) is None]
+if missing:
+    raise SystemExit("server.spec: install requirements.txt first (missing %s)" % ", ".join(missing))
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 (PyInstaller sets SPECPATH)
 tracked = subprocess.run(
