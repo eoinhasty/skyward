@@ -826,6 +826,10 @@ body:not(.in-app) .notices {
     border-color 0.15s ease,
     color 0.15s ease;
 }
+.notice.action {
+  color: var(--ink);
+  border-bottom-color: var(--gold);
+}
 .notice.news {
   color: var(--gold);
 }

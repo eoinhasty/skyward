@@ -330,11 +330,26 @@ button.upd-btn {
 }
 .upd-job {
   margin-top: 10px;
-  font-size: 16px;
+  font-size: 19px;
   line-height: 1.45;
 }
 .upd-step {
   color: var(--ink-dim);
+}
+.upd-step.action {
+  /* something to do now: large, bright and marked, not a faint status line */
+  margin: 4px 0 8px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--gold);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-size: 22px;
+  animation: upd-pulse 2.4s ease-in-out infinite;
+}
+@keyframes upd-pulse {
+  50% {
+    border-left-color: transparent;
+  }
 }
 .upd-mod {
   color: var(--ink-faint);

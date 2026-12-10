@@ -49,6 +49,8 @@ function renderNotices() {
     const more = shown.length > 1 ? ` · ${shown.length - 1} more` : "";
     items.push([bad.length ? "fail" : "warn", m.charAt(0).toUpperCase() + m.slice(1) + more, () => go("preparations")]);
   }
+  const job = S.mod_update_job; // a mod update waiting for the user: first, so it is seen from any page
+  if (job && job.running && job.action) items.unshift(["action", job.step, () => go("preparations")]);
   if (S.app_update) items.push(["news", `Skyward ${S.app_update.version} is out`, () => showAppUpdate(S.app_update)]);
   if (
     !changed(
@@ -235,7 +237,7 @@ function updateDetails(det) {
         `<div class="upd-mod ${m.status}">${esc(m.name)}: ${STATUS_WORD[m.status] || m.status}${m.note ? ` - ${esc(m.note)}` : ""}</div>`,
     );
     const stopBtn = job.running ? `<button class="ghost upd-btn upd-cancel">Stop waiting</button>` : "";
-    progress = `<div class="upd-job"><div class="upd-step">${esc(job.step)}</div>${each.join("")}${stopBtn}</div>`;
+    progress = `<div class="upd-job"><div class="upd-step${job.running && job.action ? " action" : ""}">${esc(job.step)}</div>${each.join("")}${stopBtn}</div>`;
   }
   return (det.length ? `<div class="upd-details">${lines.join("")}</div>` : "") + all + progress;
 }

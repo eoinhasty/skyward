@@ -58,6 +58,7 @@ def start(names):
         state["mod_update_job"] = {
             "running": True,
             "step": "Starting",
+            "action": False,  # waiting for the user (wait())
             "mods": [{"name": n, "status": "queued", "note": ""} for n in names],
         }
     cancel.clear()
@@ -72,14 +73,21 @@ def stop():
 
 
 def wait(test, step, limit=None):
-    """Poll test() until true -> True, or False once cancelled (or after limit seconds)."""
+    """Poll test() until true -> True, or False once cancelled (or after limit seconds). The step is something
+    the user must do (click a download, close Mod Organizer): job["action"] makes the page show it large."""
     say(step)
-    end = time.time() + limit if limit else None
-    while not test():
-        if cancel.is_set() or (end and time.time() > end):
-            return False
-        time.sleep(POLL)
-    return True
+    with lock:
+        state["mod_update_job"]["action"] = True
+    try:
+        end = time.time() + limit if limit else None
+        while not test():
+            if cancel.is_set() or (end and time.time() > end):
+                return False
+            time.sleep(POLL)
+        return True
+    finally:
+        with lock:
+            state["mod_update_job"]["action"] = False
 
 
 def run(wanted):
@@ -139,7 +147,10 @@ def _run(wanted):
                     say(name=j.name, status="ready", note="downloaded")
             return all(j.archive for j in group)
 
-        if not wait(got, "On each Nexus page that opened, click “Mod Manager Download”", DOWNLOAD_WAIT):
+        where = (
+            "the Nexus page that opened" if len(group) == 1 else "each of the %d Nexus pages that opened" % len(group)
+        )
+        if not wait(got, "Click “Mod Manager Download” on %s in your browser" % where, DOWNLOAD_WAIT):
             for j in jobs:
                 if not j.archive:
                     say(name=j.name, status="failed", note="not downloaded")
@@ -165,7 +176,7 @@ def _run(wanted):
         if not ok:
             say("Nothing to install.")
             return
-        if not wait(lambda: not paths.is_running("ModOrganizer.exe"), "Close Mod Organizer to install"):
+        if not wait(lambda: not paths.is_running("ModOrganizer.exe"), "Close Mod Organizer to install the update"):
             for j in ok:
                 say(name=j.name, status="failed", note="cancelled before installing")
             say("Cancelled.")
