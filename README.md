@@ -40,9 +40,9 @@ with the fonts, map and backdrops built from the game in step 2 of Setup.
 - Skyrim Special Edition (Steam or GOG). Mod Organizer 2 (a portable or a global instance) and SKSE are
   optional: without Mod Organizer, Skyward reads the game's own plugin list and starts SKSE, or the game
   itself, from the game folder. Mod updates on Nexus are checked only with Mod Organizer.
-- For the Atlas: terrain LOD generated with xLODGen (the map is drawn from it), and
-  [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) for the map icons (without it, plain
-  diamonds mark the places). Without terrain LOD the Atlas says so instead.
+- Optional, for the Atlas: terrain LOD from xLODGen draws a sharper map, with the roads and paths, and
+  [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) gives it SkyUI's icons. Without them, the
+  map and its icons come from the game's own files.
 
 ## Setup
 
@@ -56,7 +56,7 @@ and uninstalling (Windows Settings → Apps) keeps your folders, settings and ba
 
 On its first start Skyward finds your game and Mod Organizer, as in step 1 below, and builds its art and
 sound from your own game files (step 2), which takes about half a minute. To build them again later, for
-example after generating terrain LOD for the Atlas, run:
+example after generating terrain LOD with xLODGen for a sharper Atlas, run:
 
 ```
 "%LOCALAPPDATA%\Skyward\skyward-server\skyward-server.exe" -m skyward.launcher.build_assets
