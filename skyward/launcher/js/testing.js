@@ -121,38 +121,39 @@ async function restoreReport() {
   };
 }
 function updatesReport() {
-  // the mod updates row with made-up updates and a finished job (nothing is pressed, nothing asks Nexus)
+  // Mod updates with made-up updates and a job waiting for the user (nothing is pressed, nothing asks Nexus)
   const real = S;
-  const mod = (name, v, nv, flags) => ({ name, version: v, new_version: nv, fileid: 1, flags });
-  const line = (name, v, nv) => `${name.padEnd(44)} ${v} -> ${nv}  (new file v${nv})`;
+  const mod = (name, v, nv, flags, fileid = 1) => ({ name, version: v, new_version: nv, fileid, flags });
   S = {
     ...S,
     mod_updates: [
       mod("Test Mod", "1.0", "1.1", []),
       mod("Other Mod", "2.0", "2.1", []),
       mod("Big Mod", "1.0", "2.0", ["major"]),
+      mod("Elsewhere Mod", "1.0", "1.1", [], null),
     ],
-    mod_update_job: { running: false, step: "Done.", mods: [{ name: "Test Mod", status: "done", note: "1.0 -> 1.1" }] },
+    mod_update_job: {
+      running: true,
+      action: true,
+      step: "Close Mod Organizer to install the update",
+      mods: [{ name: "Test Mod", status: "ready", note: "downloaded" }],
+    },
   };
-  const det = [
-    line("Test Mod", "1.0", "1.1"),
-    line("Other Mod", "2.0", "2.1"),
-    line("Big Mod", "1.0", "2.0"),
-    line("Gone Mod", "1", "2"),
-  ];
-  const rows = S.preflight.results.filter((r) => r[1] !== "updates");
-  renderPreflight(
-    { ...S.preflight, results: [...rows, ["INFO", "updates", "4 mods have a newer version on Nexus", det]] },
-    false,
-  );
+  renderModUpdates();
+  renderNotices();
   const out = {
-    one: $$("#checks .upd-one").length,
-    all: $$("#checks .upd-all").length,
-    flags: $$("#checks .upd-flag").length,
-    done: $$("#checks .upd-mod.done").length,
+    rows: $$("#upd-grid .upd-name").length,
+    one: $$("#upd-grid .upd-one").length,
+    disabled: $$("#upd-grid .upd-one:disabled").length, // a job is running
+    elsewhere: $$("#upd-grid .upd-elsewhere").length,
+    all: $("#upd-all").hidden ? 0 : 1,
+    flags: $$("#upd-grid .upd-flag").length,
+    action: $$("#upd-job .upd-step.action").length,
+    notice: $$("#notices .notice.action").length,
   };
   S = real;
-  renderPreflight(S.preflight, S.busy);
+  renderModUpdates();
+  renderNotices();
   return out;
 }
 const TEST_PAGES = ["continue", "preparations", "progress", "journal", "atlas", "chronicle", "vault", "settings"];

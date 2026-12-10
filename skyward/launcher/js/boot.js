@@ -36,6 +36,7 @@ async function poll() {
   renderAppUpdate(S.app_update);
   renderCharacter(S.character);
   renderPreflight(S.preflight, S.busy);
+  renderModUpdates();
   renderNotices();
   // the app's close button (titlebar.js) says what it does: /api/hide hides while the game is watched, else quits
   const x = $("#tb-close");

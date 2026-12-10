@@ -3994,10 +3994,12 @@
    [
     "INFO",
     "updates",
-    "2 mods have a newer version on Nexus",
+    "4 mods have a newer version on Nexus (212 mods checked, 9 flagged)",
     [
      "Northern Weathers     2.1.0 -> 2.2.0",
-     "Trail Signposts       1.4.0 -> 1.4.2"
+     "Trail Signposts       1.4.0 -> 1.4.2",
+     "Hearth Lanterns       1.6.1 -> 2.0.0",
+     "Quiet Roads           0.9.0 -> 1.0.0"
     ]
    ]
   ],
@@ -4021,6 +4023,24 @@
    "new_version": "1.4.2",
    "fileid": 2,
    "flags": []
+  },
+  {
+   "name": "Hearth Lanterns",
+   "version": "1.6.1",
+   "new_version": "2.0.0",
+   "fileid": 3,
+   "flags": [
+    "major"
+   ]
+  },
+  {
+   "name": "Quiet Roads",
+   "version": "0.9.0",
+   "new_version": "1.0.0",
+   "fileid": null,
+   "flags": [
+    "major"
+   ]
   }
  ],
  "mod_update_job": null,

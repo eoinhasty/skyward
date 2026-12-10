@@ -12,7 +12,8 @@ r"""Update installed Mod Organizer mods to their newest Nexus file, in place (th
    old archive: kept whenever they differ from the new one). Files the author dropped are removed; files
    nobody shipped are kept. New files in the same option folders are added, unless the archive has an
    installer (then they may be options, and are listed instead). The old mod folder is copied to
-   <MO2>\backup-<date>-update\<mod> first; meta.ini gets the new version, file and file id.
+   <MO2>\backup-<date>-update\<mod> first (the newest three per mod are kept); meta.ini gets the new version,
+   file and file id.
 """
 
 import configparser
@@ -30,6 +31,7 @@ from . import update_check
 
 URL = "https://www.nexusmods.com/%s/mods/%s?tab=files&file_id=%s&nmm=1"
 CONFIG = (".ini", ".json", ".toml", ".yaml", ".yml")
+KEEP_BACKUPS = 3  # update backups kept per mod (backup-<date>-update\<mod>), newest first
 
 
 class UpdateError(Exception):
@@ -302,6 +304,25 @@ def backup_dir(job, today=None):
     return os.path.join(os.path.dirname(paths.MODS), "backup-%s-update" % day, job.name)
 
 
+def prune_backups(name, keep=KEEP_BACKUPS):
+    """Keep only the newest <keep> update backups of one mod; date folders left empty go too.
+    -> the folders removed."""
+    root = os.path.dirname(paths.MODS)
+    try:
+        days = sorted((d for d in os.listdir(root) if re.fullmatch(r"backup-\d{8}-update", d)), reverse=True)
+    except OSError:
+        return []
+    mine = [os.path.join(root, d, name) for d in days if os.path.isdir(os.path.join(root, d, name))]
+    removed = []
+    for old in mine[keep:]:
+        shutil.rmtree(old, ignore_errors=True)
+        removed.append(old)
+        day = os.path.dirname(old)
+        if os.path.isdir(day) and not os.listdir(day):
+            os.rmdir(day)
+    return removed
+
+
 def apply(job, p):
     """Install the plan over the mod folder, after a copy of the old folder -> the backup folder."""
     if p.problems:
@@ -309,6 +330,7 @@ def apply(job, p):
     bdir = backup_dir(job)
     if not os.path.exists(bdir):
         shutil.copytree(job.dir, bdir)
+        prune_backups(job.name)
     for src, rel in p.copy:
         out = os.path.join(job.dir, *rel.split("/"))
         os.makedirs(os.path.dirname(out), exist_ok=True)

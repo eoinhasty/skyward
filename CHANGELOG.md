@@ -7,7 +7,7 @@ follow [Semantic Versioning](https://semver.org); the number lives in `skyward/_
 ## Unreleased
 
 ### Added
-- **Update buttons** for mod updates in Preparations: an Update button on each mod with a newer file of the same name on Nexus, plus "Update all safe ones" (leaving out new major versions and test versions). Skyward opens the Nexus pages, waits for Mod Organizer's downloads, asks you to close Mod Organizer, then installs over the old copy: settings you changed are kept and the old copy is saved in a backup folder beside the mods. Zips are read directly; .7z and .rar need 7-Zip.
+- **Mod updates** in Preparations: every mod with a newer version on Nexus, with an Update button where the newer file has the installed file's name, plus "Update all safe ones" (leaving out new major versions and test versions, which are marked and get a warning). Skyward opens the Nexus pages, waits for Mod Organizer's downloads, asks you to close Mod Organizer, then installs over the old copy: settings you changed are kept and the old copy is saved in a backup folder beside the mods (the last three for each mod). What to do next is shown in large type and in the notice strip; Home and the notice strip say when updates are ready. Play and closing Skyward wait while files are being written. Zips are read directly; .7z and .rar need 7-Zip.
 
 ## 0.7.0 (2026-12-10)
 

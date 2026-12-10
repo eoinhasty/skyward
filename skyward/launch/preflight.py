@@ -336,7 +336,7 @@ def update_result():
 
 
 def update_summary(mods):
-    """update_check's --json list -> (check row, [updatable mods])."""
+    """update_check's --json list -> (check row, [every mod in the row: those with a fileid get an Update button])."""
     found, updatable = [], []
     for m in mods:
         reasons = []
@@ -354,16 +354,16 @@ def update_summary(mods):
             continue
         nexus = m.get("nexus") or (up and up["version"]) or "?"
         found.append("%-44s %s -> %s  (%s)" % (m["name"][:44], m["version"], nexus, ", ".join(reasons)))
-        if up:
-            updatable.append(
-                {
-                    "name": m["name"],
-                    "version": m["version"],
-                    "new_version": up["version"],
-                    "fileid": up["fileid"],
-                    "flags": mod_update.flags(m["version"], up["version"]),
-                }
-            )
+        new = up["version"] if up else nexus
+        updatable.append(
+            {
+                "name": m["name"],
+                "version": m["version"],
+                "new_version": new,
+                "fileid": up["fileid"] if up else None,  # None: no file to install here (Mod Organizer's job)
+                "flags": mod_update.flags(m["version"], new),
+            }
+        )
     total = "%d mods checked, %d flagged" % (len(mods), sum(1 for m in mods if m.get("modid", 0) > 0 and m["notes"]))
     row = (
         "INFO" if found else "OK",

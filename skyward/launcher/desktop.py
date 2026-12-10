@@ -11,7 +11,7 @@ import traceback
 from .. import REPO, paths
 from ..saves import crash_report, save_backup, save_plan
 from ..saves import save_report as sr
-from . import appstate, game
+from . import appstate, game, mod_updates
 from .appstate import lock, state
 from .server_data import PRIORITY_FILE, log
 
@@ -202,6 +202,7 @@ def hide_window():
 
 def quit_soon():
     def bye():
+        mod_updates.wait_idle()  # a half-written mod folder is worse than a slow close
         try:  # last copy of anything new, so "already backed up" holds
             appstate.backup_saves()
         except Exception:
@@ -222,6 +223,7 @@ def watchdog():
         # to once a minute); otherwise 8 s without a heartbeat means the window is gone
         alive = edge_proc[0] is not None and edge_proc[0].poll() is None
         if quiet > (600 if alive else 8) and not game.watch["on"]:
+            mod_updates.wait_idle()
             log("window closed - exiting")
             game.finish_menu_launch()
             os._exit(0)

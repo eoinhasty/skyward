@@ -166,7 +166,11 @@ def test_update_summary_lists_real_updates_and_what_can_be_updated():
     row, updatable = preflight.update_summary(mods)
     assert row[0] == "INFO" and row[2].startswith("3 mods have a newer version")
     assert [d.split()[0] for d in row[3]] == ["Same", "Archived", "Major"]
-    assert [(m["name"], m["fileid"], m["flags"]) for m in updatable] == [("Same", 5, []), ("Major", 7, ["major"])]
+    assert [(m["name"], m["fileid"], m["flags"]) for m in updatable] == [
+        ("Same", 5, []),
+        ("Archived", None, ["major"]),  # listed, but no file to install here
+        ("Major", 7, ["major"]),
+    ]
 
 
 def test_update_summary_all_current():
@@ -197,3 +201,202 @@ def test_a_test_run_changes_nothing(job_state, monkeypatch):
     assert mod_updates.start(["Cool Mod"])["ok"]
     job = appstate.state["mod_update_job"]
     assert not job["running"] and job["mods"][0]["status"] == "done" and "test run" in job["mods"][0]["note"]
+
+
+def test_start_ignores_mods_without_a_file_to_install(job_state, monkeypatch):
+    monkeypatch.setitem(appstate.state, "mod_updates", [{"name": "Elsewhere", "fileid": None, "flags": []}])
+    assert not mod_updates.start(["Elsewhere"])["ok"]
+
+
+# ------------------------------------------------------------------ the job, step by step (no Nexus, no files)
+class FakeJob:
+    def __init__(self, name, fileid=None, files=None):
+        if name == "Not On Nexus":
+            raise mod_update.UpdateError("not from Nexus")
+        self.name, self.fid, self.archive = name, fileid, None
+        self.old_version, self.version = "1.0", "1.1"
+
+    def url(self):
+        return "https://example.invalid/" + self.name
+
+    def label(self):
+        return self.name
+
+
+@pytest.fixture
+def flow(job_state, monkeypatch):
+    """The job run in this thread with fakes for Nexus, the browser, Mod Organizer and the files.
+    flow["downloads"]: name -> polls before its download appears (None: never); flow["mo2_polls"]: polls
+    before Mod Organizer is closed; flow["problems"]: names whose plan has a problem."""
+    f = {"opened": [], "applied": [], "forgot": [], "downloads": {}, "mo2_polls": 0, "problems": set(), "polls": {}}
+    monkeypatch.setattr(mod_updates, "dry", lambda: False)
+    monkeypatch.setattr(mod_updates, "POLL", 0)
+    monkeypatch.setattr(mod_updates.time, "sleep", lambda s: None)
+    monkeypatch.setattr(
+        mod_updates.threading,
+        "Thread",
+        lambda target, args, daemon: type("T", (), {"start": lambda s: target(*args)})(),
+    )
+    monkeypatch.setattr(mod_updates.os, "startfile", lambda url: f["opened"].append(url), raising=False)
+    monkeypatch.setattr(mod_update, "Job", FakeJob)
+    monkeypatch.setattr(mod_update, "downloads_dir", lambda: "dl")
+
+    def downloaded(job, folder=None):
+        left = f["downloads"].get(job.name)
+        if left is None:
+            return None
+        n = f["polls"][job.name] = f["polls"].get(job.name, 0) + 1
+        if n > left:
+            f["opened"].append("got " + job.name)  # the order pages and downloads happen in
+            return job.name + ".zip"
+        return None
+
+    def plan(job, folder=None):
+        p = mod_update.Plan()
+        if job.name in f["problems"]:
+            p.problems.append("x.esp is in several option folders of the new file")
+        return p
+
+    def apply(job, p):
+        f["applied"].append(job.name)
+        return "backup/" + job.name
+
+    mo2 = {"n": 0}
+
+    def is_running(exe):
+        mo2["n"] += 1
+        return mo2["n"] <= f["mo2_polls"]
+
+    monkeypatch.setattr(mod_update, "downloaded", downloaded)
+    monkeypatch.setattr(mod_update, "plan", plan)
+    monkeypatch.setattr(mod_update, "apply", apply)
+    monkeypatch.setattr(paths, "is_running", is_running)
+    monkeypatch.setattr(mod_updates, "forget", lambda names: f["forgot"].extend(names))
+    mod_updates.cancel.clear()
+
+    def start(*specs):
+        appstate.state["mod_updates"] = [{"name": n, "fileid": 1, "flags": []} for n in specs]
+        assert mod_updates.start(list(specs))["ok"]
+        job = appstate.state["mod_update_job"]
+        return job, {m["name"]: m for m in job["mods"]}
+
+    f["start"] = start
+    return f
+
+
+def test_job_updates_several_mods(flow):
+    flow["downloads"] = {"A": 0, "B": 2}  # A is downloaded already; B after two polls
+    flow["mo2_polls"] = 2  # Mod Organizer closed on the third look
+    job, mods = flow["start"]("A", "B")
+    assert flow["opened"] == ["got A", "https://example.invalid/B", "got B"]  # only the missing download's page
+    assert flow["applied"] == ["A", "B"]
+    assert [mods[n]["status"] for n in "AB"] == ["done", "done"]
+    assert "backup/A" in mods["A"]["note"]
+    assert job["step"] == "Done." and not job["running"] and not job["action"]
+    assert flow["forgot"] == ["A", "B"]
+    assert mod_updates.idle.is_set()
+
+
+def test_job_opens_three_pages_at_a_time(flow):
+    flow["downloads"] = {n: 1 for n in "ABCD"}  # none there yet; each after one more look
+    flow["start"]("A", "B", "C", "D")
+    url = "https://example.invalid/"
+    assert flow["opened"] == [url + "A", url + "B", url + "C", "got A", "got B", "got C", url + "D", "got D"]
+    assert flow["applied"] == list("ABCD")
+
+
+def test_stop_waiting_for_a_download(flow, monkeypatch):
+    flow["downloads"] = {"A": None}  # never comes
+    real = mod_update.downloaded
+
+    def stop_after_a_look(job, folder=None):
+        mod_updates.stop()
+        return real(job, folder)
+
+    monkeypatch.setattr(mod_update, "downloaded", stop_after_a_look)
+    job, mods = flow["start"]("A")
+    assert mods["A"]["status"] == "failed" and mods["A"]["note"] == "not downloaded"
+    assert flow["applied"] == [] and flow["forgot"] == []
+    assert job["step"] == "Nothing to install." and not job["running"]
+
+
+def test_a_download_that_never_comes_gives_up(flow, monkeypatch):
+    flow["downloads"] = {"A": None}
+    clock = iter(range(0, 10**9, 600))  # ten minutes a look
+    monkeypatch.setattr(mod_updates.time, "time", lambda: next(clock))
+    _, mods = flow["start"]("A")
+    assert mods["A"]["note"] == "not downloaded"
+
+
+def test_refused_mods_dont_stop_the_others(flow):
+    flow["downloads"] = {"A": 0, "B": 0}
+    flow["problems"] = {"B"}
+    _, mods = flow["start"]("A", "Not On Nexus", "B")
+    assert mods["Not On Nexus"] == {"name": "Not On Nexus", "status": "failed", "note": "not from Nexus"}
+    assert mods["B"]["status"] == "failed" and "update it in Mod Organizer" in mods["B"]["note"]
+    assert flow["applied"] == ["A"]
+
+
+def test_stop_while_waiting_for_mod_organizer(flow, monkeypatch):
+    flow["downloads"] = {"A": 0}
+    monkeypatch.setattr(paths, "is_running", lambda exe: mod_updates.stop() or True)
+    job, mods = flow["start"]("A")
+    assert mods["A"]["note"] == "cancelled before installing" and job["step"] == "Cancelled."
+    assert flow["applied"] == []
+
+
+def test_skyrim_started_before_installing(flow, monkeypatch):
+    flow["downloads"] = {"A": 0}
+
+    def closed_but_skyrim_started(exe):
+        appstate.state["game_running"] = True
+        return False
+
+    monkeypatch.setattr(paths, "is_running", closed_but_skyrim_started)
+    _, mods = flow["start"]("A")
+    assert mods["A"]["note"] == "Skyrim was started" and flow["applied"] == []
+
+
+def test_play_waits_for_a_running_update(job_state, monkeypatch):
+    from skyward.launcher import game
+
+    monkeypatch.setitem(appstate.state, "mod_update_job", {"running": True, "step": "", "mods": []})
+    assert "mod update" in game.launch(False)["error"]
+
+
+# ------------------------------------------------------------------ after an update
+def test_old_backups_are_pruned(mo2):
+    mod, _ = mo2
+    root = mod.parent.parent
+    for day in ("20260101", "20260201", "20260301", "20260401"):
+        (root / ("backup-%s-update" % day) / "Cool Mod").mkdir(parents=True)
+    (root / "backup-20260201-update" / "Other Mod").mkdir()
+    removed = mod_update.prune_backups("Cool Mod")
+    assert [os.path.basename(os.path.dirname(r)) for r in removed] == ["backup-20260101-update"]
+    assert not (root / "backup-20260101-update").exists()  # left empty: gone
+    assert (root / "backup-20260201-update" / "Other Mod").exists()
+
+
+def test_forget_keeps_the_line_detail_and_checks_again(job_state, tmp_path, monkeypatch):
+    from skyward.launcher import loading
+
+    det = ["%-44s 1.0 -> 1.1  (new file v1.1)" % n for n in ("Cool Mod", "Other Mod")]
+    cache = tmp_path / "updates.json"
+    paths.write_json(
+        str(cache),
+        {"at": 1_700_000_000, "row": ["INFO", "updates", "2 mods have a newer version on Nexus (9 mods checked)", det]},
+    )
+    monkeypatch.setattr(loading, "UPDATES_FILE", str(cache))
+    rows = []
+    monkeypatch.setattr(loading, "put_update_row", lambda row, at=None: rows.append((row, at)))
+    reloads = []
+    monkeypatch.setattr(loading, "start_loading", lambda: reloads.append(1))
+    monkeypatch.setitem(appstate.state, "mod_updates", [{"name": "Cool Mod"}, {"name": "Other Mod"}])
+
+    mod_updates.forget(["Cool Mod"])
+
+    row, at = rows[-1]
+    assert row[2] == "1 mod has a newer version on Nexus (9 mods checked)" and at == 1_700_000_000
+    assert [d.split()[0] for d in row[3]] == ["Other"]
+    assert paths.read_json(str(cache))["mods"] == [{"name": "Other Mod"}]
+    assert reloads == [1]

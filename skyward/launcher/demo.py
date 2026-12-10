@@ -493,8 +493,9 @@ def _state():
         ["OK", "overwrite", "no game content in overwrite", []],
         ["OK", "co-saves", "no orphaned .skse co-saves", []],
         ["OK", "disk", "212 GB free (saves and game)", []],
-        ["INFO", "updates", "2 mods have a newer version on Nexus",
-         ["Northern Weathers     2.1.0 -> 2.2.0", "Trail Signposts       1.4.0 -> 1.4.2"]],
+        ["INFO", "updates", "4 mods have a newer version on Nexus (212 mods checked, 9 flagged)",
+         ["Northern Weathers     2.1.0 -> 2.2.0", "Trail Signposts       1.4.0 -> 1.4.2",
+          "Hearth Lanterns       1.6.1 -> 2.0.0", "Quiet Roads           0.9.0 -> 1.0.0"]],
     ]  # fmt: skip
     counts = {k: sum(1 for r in rows if r[0] == k) for k in ("FAIL", "WARN", "INFO")}
 
@@ -525,6 +526,8 @@ def _state():
         "mod_updates": [
             {"name": "Northern Weathers", "version": "2.1.0", "new_version": "2.2.0", "fileid": 1, "flags": []},
             {"name": "Trail Signposts", "version": "1.4.0", "new_version": "1.4.2", "fileid": 2, "flags": []},
+            {"name": "Hearth Lanterns", "version": "1.6.1", "new_version": "2.0.0", "fileid": 3, "flags": ["major"]},
+            {"name": "Quiet Roads", "version": "0.9.0", "new_version": "1.0.0", "fileid": None, "flags": ["major"]},
         ],
         "mod_update_job": None,
         "backups": backups,

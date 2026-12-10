@@ -7,6 +7,7 @@ status: queued, download, ready, done, failed. A test run (--dry-launch) opens n
 """
 
 import os
+import re
 import sys
 import threading
 import time
@@ -21,6 +22,8 @@ PER = 3  # Nexus pages opened at once
 DOWNLOAD_WAIT = 30 * 60  # s for one group's downloads before giving up
 POLL = 3
 cancel = threading.Event()
+idle = threading.Event()  # cleared while a mod folder is being written: quitting waits for it (wait_idle)
+idle.set()
 
 
 def dry():
@@ -45,7 +48,7 @@ def say(step=None, **mod):
 
 def start(names):
     """POST /api/mod-update {"names": [...]} -> {"ok"} or {"ok": False, "error"}."""
-    known = {m["name"]: m for m in state.get("mod_updates") or []}
+    known = {m["name"]: m for m in state.get("mod_updates") or [] if m.get("fileid")}
     names = [n for n in dict.fromkeys(names or []) if n in known]
     if not names:
         return {"ok": False, "error": "No update found for that mod; check again in Preparations."}
@@ -130,7 +133,7 @@ def _run(wanted):
     for j in jobs:
         j.archive = mod_update.downloaded(j, folder)
         if j.archive:
-            say(name=j.name, status="ready", note="already downloaded")
+            say(name=j.name, status="ready", note="it was in the downloads already")
         else:
             todo.append(j)
     for g in range(0, len(todo), PER):
@@ -144,7 +147,7 @@ def _run(wanted):
             for j in group:
                 if j.archive is None and (a := mod_update.downloaded(j, folder)):
                     j.archive = a
-                    say(name=j.name, status="ready", note="downloaded")
+                    say(name=j.name, status="ready", note="")  # "downloaded" says it
             return all(j.archive for j in group)
 
         where = (
@@ -189,7 +192,11 @@ def _run(wanted):
                 continue
             say("Installing %s" % j.name)
             p = plans[j.name]
-            bdir = mod_update.apply(j, p)
+            idle.clear()
+            try:
+                bdir = mod_update.apply(j, p)
+            finally:
+                idle.set()
             note = ["%s -> %s" % (j.old_version, j.version), "old copy in %s" % bdir]
             if p.kept:
                 note.append("kept your settings: " + ", ".join(p.kept))
@@ -204,22 +211,27 @@ def _run(wanted):
 
 
 def forget(names):
-    """Updated mods leave the update list, the Preparations row and updates.json at once (no new Nexus call)."""
+    """Updated mods leave the update list, the Preparations row and updates.json at once (no new Nexus call),
+    then the checks run again: the SKSE and masters checks should see the new files."""
+    from ..launch.preflight import plural
     from . import loading
 
     gone = set(names)
     with lock:
         state["mod_updates"] = [m for m in state.get("mod_updates") or [] if m["name"] not in gone]
         mods = state["mod_updates"]
-        row = next((r for r in state["preflight"]["results"] if r[1] == "updates"), None)
-    if row is None:
-        return
-    det = [d for d in row[3] if not any(d.startswith(n[:44].ljust(44)) for n in gone)]
-    left = len(det)
-    msg = "%d mod%s a newer version on Nexus" % (left, " has" if left == 1 else "s have")
-    new = ("INFO" if left else "OK", "updates", msg, det)
-    loading.put_update_row(new)
     cached = paths.read_json(loading.UPDATES_FILE, {}) or {}
-    if cached.get("row"):
-        cached.update(row=list(new), mods=mods)
+    row = cached.get("row")
+    if row:
+        det = [d for d in row[3] if not any(d.startswith(n[:44].ljust(44)) for n in gone)]
+        count = plural(len(det), "mod has a newer version", "mods have a newer version")
+        msg = re.sub(r"^\d+ mods? ha(?:s|ve) a newer version", count, row[2])  # keeps "(185 mods checked, ...)"
+        cached.update(row=["INFO" if det else "OK", "updates", msg, det], mods=mods)
         paths.write_json(loading.UPDATES_FILE, cached)
+        loading.put_update_row(cached["row"], cached.get("at"))
+    loading.start_loading()
+
+
+def wait_idle(limit=120):
+    """Before quitting: let a mod folder that is being written finish (a few seconds)."""
+    idle.wait(limit)

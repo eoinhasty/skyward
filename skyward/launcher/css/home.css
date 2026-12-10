@@ -301,37 +301,72 @@
   line-height: 1.45;
   white-space: pre-wrap;
 }
-/* the mod updates row: Update buttons and the job's progress (home.js updateDetails) */
-.upd-details {
-  color: var(--ink-faint);
-  font-size: 16px;
-  margin-top: 4px;
-  line-height: 1.45;
+/* Mod updates, under the checks (home.js renderModUpdates) */
+.mod-updates {
+  margin-top: 34px;
+  scroll-margin-top: 20px;
 }
-.upd-line {
+.mod-updates[hidden] {
+  display: none;
+}
+.mod-updates header {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
 }
-.upd-line > span:first-child {
-  white-space: pre-wrap;
+.mod-updates h2 {
+  flex: 1;
+}
+.upd-all {
+  margin-bottom: 14px;
+}
+.upd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto 1fr auto; /* name, version beside it, marker, button at the right */
+  align-items: center;
+  gap: 8px 22px;
+  font-size: 20px;
+}
+.upd-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upd-ver {
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .upd-flag {
   color: var(--warn);
-  font-size: 14px;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-button.upd-btn {
-  font-size: 14px;
-  padding: 2px 12px;
-  margin: 2px 0;
+.upd-act {
+  text-align: right;
 }
-.upd-all {
-  margin-top: 8px !important;
+.upd-elsewhere {
+  color: var(--ink-faint);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.upd-warn {
+  color: var(--warn);
+}
+.home-upd {
+  margin-top: 12px;
+  color: var(--gold);
 }
 .upd-job {
-  margin-top: 10px;
+  margin: 0 0 18px;
   font-size: 19px;
   line-height: 1.45;
+}
+.upd-job[hidden] {
+  display: none;
 }
 .upd-step {
   color: var(--ink-dim);
@@ -339,11 +374,11 @@ button.upd-btn {
 .upd-step.action {
   /* something to do now: large, bright and marked, not a faint status line */
   margin: 4px 0 8px;
-  padding: 8px 14px;
+  padding: 10px 16px;
   border-left: 3px solid var(--gold);
   background: rgba(0, 0, 0, 0.35);
   color: var(--ink);
-  font-size: 22px;
+  font-size: 24px;
   animation: upd-pulse 2.4s ease-in-out infinite;
 }
 @keyframes upd-pulse {
@@ -351,14 +386,21 @@ button.upd-btn {
     border-left-color: transparent;
   }
 }
+.mod-updates button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .upd-mod {
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .upd-mod.done {
   color: var(--ok);
 }
 .upd-mod.failed {
   color: var(--fail);
+}
+.upd-cancel {
+  margin-top: 8px;
 }
 .checks li.pending {
   color: var(--ink-faint);

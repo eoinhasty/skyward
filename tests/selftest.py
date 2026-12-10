@@ -128,7 +128,7 @@ def check_tip(r):
 def check_updates(r):
     if r is None:
         return ["the mod updates test wrote no report"]
-    want = {"one": 3, "all": 1, "flags": 1, "done": 1}
+    want = {"rows": 4, "one": 3, "disabled": 3, "elsewhere": 1, "all": 1, "flags": 1, "action": 1, "notice": 1}
     return ["%s: %s, expected %s" % (k, r.get(k), v) for k, v in want.items() if r.get(k) != v]
 
 
