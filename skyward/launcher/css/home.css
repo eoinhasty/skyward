@@ -301,6 +301,50 @@
   line-height: 1.45;
   white-space: pre-wrap;
 }
+/* the mod updates row: Update buttons and the job's progress (home.js updateDetails) */
+.upd-details {
+  color: var(--ink-faint);
+  font-size: 16px;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.upd-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.upd-line > span:first-child {
+  white-space: pre-wrap;
+}
+.upd-flag {
+  color: var(--warn);
+  font-size: 14px;
+}
+button.upd-btn {
+  font-size: 14px;
+  padding: 2px 12px;
+  margin: 2px 0;
+}
+.upd-all {
+  margin-top: 8px !important;
+}
+.upd-job {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.upd-step {
+  color: var(--ink-dim);
+}
+.upd-mod {
+  color: var(--ink-faint);
+}
+.upd-mod.done {
+  color: var(--ok);
+}
+.upd-mod.failed {
+  color: var(--fail);
+}
 .checks li.pending {
   color: var(--ink-faint);
 }

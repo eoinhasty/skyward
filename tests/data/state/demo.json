@@ -4007,6 +4007,23 @@
    "INFO": 1
   }
  },
+ "mod_updates": [
+  {
+   "name": "Northern Weathers",
+   "version": "2.1.0",
+   "new_version": "2.2.0",
+   "fileid": 1,
+   "flags": []
+  },
+  {
+   "name": "Trail Signposts",
+   "version": "1.4.0",
+   "new_version": "1.4.2",
+   "fileid": 2,
+   "flags": []
+  }
+ ],
+ "mod_update_job": null,
  "backups": {
   "folder": "D:\\Games\\Skyward\\save backups\\Default",
   "count": 18,

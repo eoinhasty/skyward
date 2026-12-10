@@ -185,7 +185,9 @@ def check_updates_later():
         cached = {}
     if cached.get("row"):
         put_update_row(cached["row"], cached.get("at"))
-    if (cached.get("row") and time.time() - cached.get("at", 0) < UPDATE_EVERY) or updating[0]:
+        set_state(mod_updates=cached.get("mods") or [])
+    fresh = cached.get("row") and "mods" in cached and time.time() - cached.get("at", 0) < UPDATE_EVERY
+    if fresh or updating[0]:  # (an answer from before the Update buttons has no "mods": asked again)
         return
     if not cached.get("row"):
         put_update_row(("pending", "updates", "asking Nexus for mod updates...", []))
@@ -195,9 +197,11 @@ def check_updates_later():
         try:
             from ..launch import preflight
 
-            row = list(preflight.update_row())
+            row, mods = preflight.update_result()
+            row = list(row)
             if row[0] != "INFO" or not row[2].startswith("could not"):
-                paths.write_json(UPDATES_FILE, {"at": time.time(), "row": row, "profile": paths.PROFILE})
+                paths.write_json(UPDATES_FILE, {"at": time.time(), "row": row, "mods": mods, "profile": paths.PROFILE})
+                set_state(mod_updates=mods)
             put_update_row(row, time.time())
         except Exception:
             log("update check: " + traceback.format_exc())

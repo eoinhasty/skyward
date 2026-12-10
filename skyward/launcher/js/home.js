@@ -199,8 +199,79 @@ const CHECK_ORDER = [
   "co-saves",
   "disk",
 ];
+/* The mod updates row: an Update button on each update that can be installed here (update_check found a newer
+   file with the installed file's name), "Update all safe ones" (not majors or betas) and the job's progress. */
+const UPDATE_FLAG = { major: "new major version", beta: "test version" };
+const STATUS_WORD = {
+  queued: "waiting",
+  download: "waiting for the download",
+  ready: "downloaded",
+  done: "updated",
+  failed: "not updated",
+};
+function updateDetails(det) {
+  const mods = S.mod_updates || [];
+  const job = S.mod_update_job;
+  const busy = !!(job && job.running) || S.game_running;
+  const lines = det.map((line) => {
+    // the line starts with the name (cut at 44) and a space; the longest such name, so "Mod" isn't "Mod Extra"
+    const m = [...mods]
+      .sort((a, b) => b.name.length - a.name.length)
+      .find((x) => line.startsWith(x.name.slice(0, 44) + " "));
+    if (!m) return `<div>${esc(line)}</div>`;
+    const flags = m.flags.map((f) => `<span class="upd-flag">${UPDATE_FLAG[f] || f}</span>`).join("");
+    const btn = `<button class="ghost upd-btn upd-one" data-mod="${esc(m.name)}"${busy ? " disabled" : ""}>Update</button>`;
+    return `<div class="upd-line"><span>${esc(line)}</span>${flags}${btn}</div>`;
+  });
+  const safe = mods.filter((m) => !m.flags.length);
+  const all =
+    safe.length > 1
+      ? `<button class="ghost upd-btn upd-all"${busy ? " disabled" : ""}>Update all safe ones (${safe.length})</button>`
+      : "";
+  let progress = "";
+  if (job) {
+    const each = job.mods.map(
+      (m) =>
+        `<div class="upd-mod ${m.status}">${esc(m.name)}: ${STATUS_WORD[m.status] || m.status}${m.note ? ` - ${esc(m.note)}` : ""}</div>`,
+    );
+    const stopBtn = job.running ? `<button class="ghost upd-btn upd-cancel">Stop waiting</button>` : "";
+    progress = `<div class="upd-job"><div class="upd-step">${esc(job.step)}</div>${each.join("")}${stopBtn}</div>`;
+  }
+  return (det.length ? `<div class="upd-details">${lines.join("")}</div>` : "") + all + progress;
+}
+function startModUpdate(names) {
+  const one = names.length === 1;
+  overlay(
+    one ? `Update ${names[0]}` : `Update ${names.length} mods`,
+    `Skyward opens the mod's Nexus page${one ? "" : "s, three at a time"}. On each, click
+     <b>Mod Manager Download</b> and Mod Organizer downloads it. Then close Mod Organizer, and Skyward installs
+     the update over the old copy. Settings you changed are kept, and the old copy is saved in a backup folder
+     beside the mods.`,
+    [
+      [
+        "Update",
+        async () => {
+          hideOverlay();
+          const r = await api("/api/mod-update", { names });
+          if (!r.ok) overlay("Update", esc(r.error || "Could not start."), [["Close", hideOverlay, true]]);
+        },
+        true,
+      ],
+      ["Cancel", hideOverlay],
+    ],
+  );
+}
+$("#checks").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  sfx("ok", 0.4);
+  if (b.classList.contains("upd-one")) startModUpdate([b.dataset.mod]);
+  else if (b.classList.contains("upd-all"))
+    startModUpdate((S.mod_updates || []).filter((m) => !m.flags.length).map((m) => m.name));
+  else if (b.classList.contains("upd-cancel")) api("/api/mod-update/cancel", {});
+});
 function renderPreflight(pf, busy) {
-  if (!changed("pf", [pf, S.game_running, busy])) return;
+  if (!changed("pf", [pf, S.game_running, busy, S.mod_updates, S.mod_update_job])) return;
   const rows = pf.results;
   const done = new Set(rows.map((r) => r[1]));
   const pending = pf.running ? CHECK_ORDER.filter((c) => !done.has(c)) : [];
@@ -208,7 +279,13 @@ function renderPreflight(pf, busy) {
     rows
       .map(
         ([st, name, msg, det]) => `<li class="${st}"><div class="sig"></div><div class="check-name">${esc(name)}</div>
-      <div class="check-msg">${esc(msg)}${det.length ? `<div class="check-details">${det.map(esc).join("\n")}</div>` : ""}</div></li>`,
+      <div class="check-msg">${esc(msg)}${
+        name === "updates"
+          ? updateDetails(det)
+          : det.length
+            ? `<div class="check-details">${det.map(esc).join("\n")}</div>`
+            : ""
+      }</div></li>`,
       )
       .join("") +
     pending

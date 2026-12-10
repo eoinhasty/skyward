@@ -1,0 +1,214 @@
+"""The Update buttons in Preparations: one background job at a time updates the chosen mods (launch/mod_update.py).
+
+state["mod_updates"]: the mods the last Nexus check found an update for ({"name", "version", "new_version",
+"fileid", "flags"}). state["mod_update_job"]: the job the page shows, None before the first:
+{"running", "step" (what the user should do or what happens now), "mods": [{"name", "status", "note"}]}.
+status: queued, download, ready, done, failed. A test run (--dry-launch) opens nothing and writes nothing.
+"""
+
+import os
+import sys
+import threading
+import time
+import traceback
+
+from .. import paths
+from ..launch import mod_update
+from .appstate import lock, state
+from .server_data import log
+
+PER = 3  # Nexus pages opened at once
+DOWNLOAD_WAIT = 30 * 60  # s for one group's downloads before giving up
+POLL = 3
+cancel = threading.Event()
+
+
+def dry():
+    return "--dry-launch" in sys.argv
+
+
+def _job():
+    return state.get("mod_update_job")
+
+
+def say(step=None, **mod):
+    """Set the job's step line and/or one mod's status (mod=dict(name=..., status=..., note=...))."""
+    with lock:
+        job = state["mod_update_job"]
+        if step is not None:
+            job["step"] = step
+        if mod:
+            for m in job["mods"]:
+                if m["name"] == mod["name"]:
+                    m.update(mod)
+
+
+def start(names):
+    """POST /api/mod-update {"names": [...]} -> {"ok"} or {"ok": False, "error"}."""
+    known = {m["name"]: m for m in state.get("mod_updates") or []}
+    names = [n for n in dict.fromkeys(names or []) if n in known]
+    if not names:
+        return {"ok": False, "error": "No update found for that mod; check again in Preparations."}
+    with lock:
+        job = state.get("mod_update_job")
+        if job and job["running"]:
+            return {"ok": False, "error": "Already updating; wait for that to finish."}
+        if state["game_running"]:
+            return {"ok": False, "error": "Close Skyrim first."}
+        state["mod_update_job"] = {
+            "running": True,
+            "step": "Starting",
+            "mods": [{"name": n, "status": "queued", "note": ""} for n in names],
+        }
+    cancel.clear()
+    threading.Thread(target=run, args=([known[n] for n in names],), daemon=True).start()
+    return {"ok": True}
+
+
+def stop():
+    """POST /api/mod-update/cancel: stops waiting for downloads or for Mod Organizer to close."""
+    cancel.set()
+    return {"ok": True}
+
+
+def wait(test, step, limit=None):
+    """Poll test() until true -> True, or False once cancelled (or after limit seconds)."""
+    say(step)
+    end = time.time() + limit if limit else None
+    while not test():
+        if cancel.is_set() or (end and time.time() > end):
+            return False
+        time.sleep(POLL)
+    return True
+
+
+def run(wanted):
+    try:
+        if dry():
+            for m in wanted:
+                say(name=m["name"], status="done", note="test run: nothing downloaded or changed")
+            say("Test run: nothing was changed.")
+            return
+        _run(wanted)
+    except Exception:
+        log("mod update: " + traceback.format_exc())
+        say("Something went wrong; see launcher.log.")
+        with lock:
+            for m in state["mod_update_job"]["mods"]:
+                if m["status"] not in ("done", "failed"):
+                    m.update(status="failed", note="stopped by an error")
+    finally:
+        with lock:
+            state["mod_update_job"]["running"] = False
+        done = [m["name"] for m in (_job() or {}).get("mods", []) if m["status"] == "done"]
+        if done and not dry():
+            forget(done)
+
+
+def _run(wanted):
+    jobs = []
+    for m in wanted:
+        say("Asking Nexus about %s" % m["name"])
+        try:
+            jobs.append(mod_update.Job(m["name"], m["fileid"]))
+        except mod_update.UpdateError as e:
+            say(name=m["name"], status="failed", note=str(e))
+        except Exception:
+            log("mod update %s: %s" % (m["name"], traceback.format_exc()))
+            say(name=m["name"], status="failed", note="could not ask Nexus")
+
+    folder = mod_update.downloads_dir()
+    todo = []
+    for j in jobs:
+        j.archive = mod_update.downloaded(j, folder)
+        if j.archive:
+            say(name=j.name, status="ready", note="already downloaded")
+        else:
+            todo.append(j)
+    for g in range(0, len(todo), PER):
+        group = todo[g : g + PER]
+        for j in group:
+            say(name=j.name, status="download", note="")
+            os.startfile(j.url())
+            time.sleep(1.5)
+
+        def got(group=group):
+            for j in group:
+                if j.archive is None and (a := mod_update.downloaded(j, folder)):
+                    j.archive = a
+                    say(name=j.name, status="ready", note="downloaded")
+            return all(j.archive for j in group)
+
+        if not wait(got, "On each Nexus page that opened, click “Mod Manager Download”", DOWNLOAD_WAIT):
+            for j in jobs:
+                if not j.archive:
+                    say(name=j.name, status="failed", note="not downloaded")
+            break
+    ready = [j for j in jobs if j.archive]
+    if not ready:
+        say("Nothing to install.")
+        return
+
+    plans = {}
+    try:
+        for j in ready:
+            say("Checking the files of %s" % j.name)
+            try:
+                p = mod_update.plan(j, folder)
+            except mod_update.UpdateError as e:
+                say(name=j.name, status="failed", note=str(e))
+                continue
+            plans[j.name] = p
+            if p.problems:
+                say(name=j.name, status="failed", note=p.problems[0] + "; update it in Mod Organizer")
+        ok = [j for j in ready if j.name in plans and not plans[j.name].problems]
+        if not ok:
+            say("Nothing to install.")
+            return
+        if not wait(lambda: not paths.is_running("ModOrganizer.exe"), "Close Mod Organizer to install"):
+            for j in ok:
+                say(name=j.name, status="failed", note="cancelled before installing")
+            say("Cancelled.")
+            return
+        for j in ok:
+            with lock:
+                started = state["game_running"]
+            if started:
+                say(name=j.name, status="failed", note="Skyrim was started")
+                continue
+            say("Installing %s" % j.name)
+            p = plans[j.name]
+            bdir = mod_update.apply(j, p)
+            note = ["%s -> %s" % (j.old_version, j.version), "old copy in %s" % bdir]
+            if p.kept:
+                note.append("kept your settings: " + ", ".join(p.kept))
+            if p.options:
+                note.append("new options not added (reinstall in Mod Organizer to choose): " + ", ".join(p.options))
+            say(name=j.name, status="done", note="; ".join(note))
+            log("mod update: %s (backup %s)" % (j.label(), bdir))
+        say("Done.")
+    finally:
+        for p in plans.values():
+            p.cleanup()
+
+
+def forget(names):
+    """Updated mods leave the update list, the Preparations row and updates.json at once (no new Nexus call)."""
+    from . import loading
+
+    gone = set(names)
+    with lock:
+        state["mod_updates"] = [m for m in state.get("mod_updates") or [] if m["name"] not in gone]
+        mods = state["mod_updates"]
+        row = next((r for r in state["preflight"]["results"] if r[1] == "updates"), None)
+    if row is None:
+        return
+    det = [d for d in row[3] if not any(d.startswith(n[:44].ljust(44)) for n in gone)]
+    left = len(det)
+    msg = "%d mod%s a newer version on Nexus" % (left, " has" if left == 1 else "s have")
+    new = ("INFO" if left else "OK", "updates", msg, det)
+    loading.put_update_row(new)
+    cached = paths.read_json(loading.UPDATES_FILE, {}) or {}
+    if cached.get("row"):
+        cached.update(row=list(new), mods=mods)
+        paths.write_json(loading.UPDATES_FILE, cached)

@@ -522,6 +522,11 @@ def _state():
         "chronicle": chronicle,
         "journal": journal,
         "preflight": {"running": False, "results": rows, "counts": counts},
+        "mod_updates": [
+            {"name": "Northern Weathers", "version": "2.1.0", "new_version": "2.2.0", "fileid": 1, "flags": []},
+            {"name": "Trail Signposts", "version": "1.4.0", "new_version": "1.4.2", "fileid": 2, "flags": []},
+        ],
+        "mod_update_job": None,
         "backups": backups,
         "atlas": atlas,
         "recap": None,
@@ -785,6 +790,8 @@ QUIET = {  # POSTs that would touch the game, the saves, the vault or Explorer: 
     "/api/restore": {"ok": True, "dry": True},
     "/api/open": {"ok": False, "error": "Not in the demo."},
     "/api/app-update": {"ok": False, "error": "Not in the demo."},
+    "/api/mod-update": {"ok": False, "error": "Not in the demo."},
+    "/api/mod-update/cancel": {"ok": True},
 }
 
 
