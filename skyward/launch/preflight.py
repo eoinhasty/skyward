@@ -348,11 +348,12 @@ def update_summary(mods):
             elif newer and newer.group(1).lower() == m["name"].lower():
                 reasons.append("new file v%s" % newer.group(2))
         up = m.get("update")
-        if up and not any(r.startswith("new file") for r in reasons):
-            reasons.append("new file v%s" % up["version"])
+        if up:  # the one file the Update button installs, not every file in between
+            reasons = [r for r in reasons if not r.startswith("new file")] + ["new file v%s" % up["version"]]
         if not reasons:
             continue
-        found.append("%-44s %s -> %s  (%s)" % (m["name"][:44], m["version"], m.get("nexus") or "?", ", ".join(reasons)))
+        nexus = m.get("nexus") or (up and up["version"]) or "?"
+        found.append("%-44s %s -> %s  (%s)" % (m["name"][:44], m["version"], nexus, ", ".join(reasons)))
         if up:
             updatable.append(
                 {
