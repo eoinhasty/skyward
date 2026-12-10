@@ -405,11 +405,14 @@ IDENT = (1.0, 0.0, 0.0, 1.0, 0, 0)
 
 
 def bounds(swf, cid, m=IDENT, box=None):
-    """[minx, miny, maxx, maxy] in twips of a character's art (control points included: slightly generous)."""
+    """[minx, miny, maxx, maxy] in twips of a character's art (control points included: slightly generous).
+    Fully transparent fills are left out: the game's own marker art has an invisible click area around some
+    icons, twice their size."""
     box = box if box is not None else [1e18, 1e18, -1e18, -1e18]
     if cid in swf.shapes:
         sh = swf.shapes[cid]
-        edges = [e for _s, lps in sh["fills"] for lp in lps for e in lp] + [e for *_x, es in sh["lines"] for e in es]
+        seen = [lps for s, lps in sh["fills"] if not (s and s[0] == "solid" and s[1][3] == 0)]
+        edges = [e for lps in seen for lp in lps for e in lp] + [e for *_x, es in sh["lines"] for e in es]
         for s, c, e in edges:
             for pt in (s, e) + ((c,) if c else ()):
                 x = m[0] * pt[0] + m[2] * pt[1] + m[4]

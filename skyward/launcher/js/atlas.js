@@ -4,7 +4,7 @@ const AT = { meta: null, k: 1, x: 0, y: 0, minK: 0.1, fitted: false, data: null 
 let LAND = [0, 0, 1, 1]; // the map image (already cropped to Skyrim's bounds), set from tamriel.json
 fetch("assets/game/map/tamriel.json")
   .then((r) => {
-    if (!r.ok) throw new Error("no map"); // not built: no xLODGen terrain LOD (build_assets.world_map)
+    if (!r.ok) throw new Error("no map"); // not built: the game's terrain LOD couldn't be read (build_assets.world_map)
     return r.json();
   })
   .then((m) => {

@@ -8,6 +8,7 @@ Fonts live in Interface\fonts_en.swf as Flash DefineFont3 glyph outlines (quadra
 y pointing down). They are rebuilt here as TrueType fonts with fontTools; contour direction is normalized from
 nesting depth (outer clockwise, holes counter-clockwise) because Flash fills don't care about winding."""
 
+import io
 import os
 import re
 import shutil
@@ -421,6 +422,7 @@ MAP_CELLS = (-64, 63)  # the 4 x 4 tiles that cover Skyrim (cells -64 .. 63 on b
 MAP_PX_PER_CELL = 32  # the tiles' own resolution (1024 px per 32 cells): no resampling
 MAP_MARGIN = 2  # cells trimmed inside the worldspace's bounds (the blocky edge beyond the mountains)
 WATER_RGB = (17, 25, 34)
+MAP_TILE_MEAN = 59  # mean brightness of xLODGen's LOD32 tiles, which the map's grading was tuned on
 
 
 def tamriel_record():
@@ -482,10 +484,38 @@ def land_and_water(p, world, x0, y1, nx, ny, default_land, default_water):
     return height, water
 
 
+def terrain_tile(rel):
+    """A terrain LOD texture as a PIL image, or None: a loose file first (xLODGen output, which wins in game
+    too), else from the archives (a mod's packed LOD, or the game's own in Skyrim - Textures7.bsa)."""
+    from PIL import Image
+
+    loose = skydata.find(rel)
+    if loose:
+        return Image.open(loose)
+    key = rel.replace("/", "\\")
+    for bsa in skydata.bsas():
+        if key in bsa.files:
+            return Image.open(io.BytesIO(bsa.read(key)))
+    return None
+
+
+def relief(height):
+    """Terrain normals (R = east, G = up, B = north, as in the LOD normal maps) from a north-first height grid
+    with 32 vertices per cell: sharp hill shading where the game's own LOD tiles are too small to give it."""
+    import numpy as np
+
+    step = 4096.0 / MAP_PX_PER_CELL
+    east = np.gradient(height, axis=1) / step
+    north = -np.gradient(height, axis=0) / step  # rows run north to south
+    nrm = np.stack([-east, np.ones_like(height), -north], axis=-1)
+    return nrm / np.linalg.norm(nrm, axis=-1, keepdims=True)
+
+
 def world_map():
-    """Top-down map of Skyrim from your own terrain LOD (xLODGen output: LOD32 is what the in-game map is made
-    of), lit from the north-west with its normal maps, with the sea and lakes drawn in from Skyrim.esm's
-    heights and water levels, cropped to the worldspace's bounds. -> assets/game/map/tamriel.jpg + .json"""
+    """Top-down map of Skyrim from the terrain LOD (LOD32 is what the in-game map is made of): xLODGen's when
+    present, else the game's own smaller tiles, then shaded from Skyrim.esm's heights. Lit from the north-west,
+    with the sea and lakes drawn in from Skyrim.esm's heights and water levels, cropped to the worldspace's
+    bounds. -> assets/game/map/tamriel.jpg + .json"""
     import json
 
     import numpy as np
@@ -510,32 +540,41 @@ def world_map():
     span = hi - lo + 1
     colour = Image.new("RGB", (span * n, span * n))
     normal = Image.new("RGB", (span * n, span * n), (127, 255, 127))
-    found = 0
+    found, smallest = 0, None
+    size = (MAP_TILE_CELLS * n,) * 2
     for tx in range(lo, hi + 1, MAP_TILE_CELLS):
         for ty in range(lo, hi + 1, MAP_TILE_CELLS):
-            path = skydata.find("textures/terrain/tamriel/tamriel.32.%d.%d.dds" % (tx, ty))
-            if not path:
+            tile = terrain_tile("textures/terrain/tamriel/tamriel.32.%d.%d.dds" % (tx, ty))
+            if tile is None:
                 continue
+            smallest = min(smallest or tile.size[0], tile.size[0])
             at = ((tx - lo) * n, (hi + 1 - (ty + MAP_TILE_CELLS)) * n)  # top = north
-            size = (MAP_TILE_CELLS * n,) * 2
-            colour.paste(Image.open(path).convert("RGB").resize(size), at)
-            npath = skydata.find("textures/terrain/tamriel/tamriel.32.%d.%d_n.dds" % (tx, ty))
-            if npath:
-                normal.paste(Image.open(npath).convert("RGB").resize(size), at)
+            colour.paste(tile.convert("RGB").resize(size, Image.BICUBIC), at)
+            ntile = terrain_tile("textures/terrain/tamriel/tamriel.32.%d.%d_n.dds" % (tx, ty))
+            if ntile is not None:
+                normal.paste(ntile.convert("RGB").resize(size), at)
             found += 1
     if not found:
-        print("map   no terrain LOD tiles found (run xLODGen terrain LOD)")
+        print("map   no terrain LOD tiles found")
         return
     box = ((x0 - lo) * n, (hi - y1) * n, (x1 + 1 - lo) * n, (hi + 1 - y0) * n)
     colour, normal = colour.crop(box), normal.crop(box)
     mean = ImageStat.Stat(colour.convert("L")).mean[0]
 
-    nrm = np.asarray(normal, dtype=np.float32) / 127.5 - 1.0  # R = east, G = up, B = north
+    height, water = land_and_water(p, world, x0, y1, nx, ny, default_land, default_water)
+    small = smallest < size[0]  # the game's own tiles (256 px): too coarse to shade from their normal maps
+    if small:
+        nrm = relief(height)
+    else:
+        nrm = np.asarray(normal, dtype=np.float32) / 127.5 - 1.0  # R = east, G = up, B = north
     light = np.array([-0.6, 0.55, 0.6], dtype=np.float32)
     light /= np.linalg.norm(light)
     shade = np.clip(nrm @ light, 0, 1)
     del nrm
-    c = np.asarray(colour, dtype=np.float32) * (0.3 + 1.0 * shade[..., None])
+    c = np.asarray(colour, dtype=np.float32)
+    if small:  # the game's own tiles are much paler than xLODGen's: bring them to the same brightness
+        c *= MAP_TILE_MEAN / max(1.0, mean)
+    c *= 0.3 + 1.0 * shade[..., None]
     c = 255 * (1 - np.exp(-c / 115.0)) / (1 - np.exp(-255 / 115.0))  # strong shoulder: snow stays below the UI
     grey = c.mean(-1, keepdims=True)
     c = grey + (c - grey) * 0.55
@@ -543,7 +582,6 @@ def world_map():
     lum = c.mean(-1, keepdims=True)  # tame the snowfields only: the brighter, the more it comes down
     c *= 1 - 0.38 * np.clip((lum - 95) / 100, 0, 1)
 
-    height, water = land_and_water(p, world, x0, y1, nx, ny, default_land, default_water)
     depth = water - height
     wet = depth > 0
     a = np.where(wet, np.clip(0.62 + depth / 2500.0, 0.62, 0.94), 0.0).astype(np.float32)
@@ -572,9 +610,10 @@ def world_map():
             f,
         )
     print(
-        "map   %d tiles, cells x %d..%d y %d..%d -> tamriel.jpg %dx%d (mean %.0f -> %.0f, water %.0f%%)"
+        "map   %d %s tiles, cells x %d..%d y %d..%d -> tamriel.jpg %dx%d (mean %.0f -> %.0f, water %.0f%%)"
         % (
             found,
+            "game LOD" if small else "LOD",
             x0,
             x1,
             y0,
@@ -652,6 +691,26 @@ MARKER_SYMBOLS = {
     59: "DLC02_CastleKarstaag",
 }
 MARKER_ART = ("interface\\skyui\\mapmarkerart.swf", "interface\\map.swf")  # SkyUI's (what your map shows), else vanilla
+# names that differ beyond spacing and the "Marker" suffix (SkyUI's typos, the game's shorter names)
+MARKER_ALIASES = {
+    "docs": "docks",
+    "windhelmcastel": "windhelmcastle",
+    "city": "city00",
+    "grove": "groveclearing",
+    "dragonlair": "dragonlairs",
+    "orcstronghold": "orcstonghold",
+    "shack": "shackhouse",
+    "markarthcastle": "markathcastle",
+    "markarthcapital": "markathcapital",
+}
+
+
+def marker_key(name):
+    """One key for both naming schemes: SkyUI's "Nordic Ruin", "WhiterunCapital", "Docs" and the game's own
+    "NordicRuinMarker", "WhiterunCapitolMarkerUndiscovered"."""
+    n = re.sub(r"[\s_]+", "", name.lower().replace("undiscovered", ""))
+    n = re.sub(r"marker$", "", n).replace("capitol", "capital")
+    return MARKER_ALIASES.get(n, n)
 
 
 def map_markers():
@@ -664,25 +723,21 @@ def map_markers():
         data = game_file(rel)
         if data is not None:
             swf = swf_shapes.Swf(data)
-            if "Cave" in swf.exports:
+            if "Cave" in swf.exports or "CaveMarker" in swf.exports:
                 break
             data = None
     if data is None:
         print("markers  no marker art found")
         return
 
-    def norm(n):
-        n = re.sub(r"\s+", " ", n.lower().replace("undiscovered", "")).strip()
-        return {"docs": "docks", "windhelmcastel": "windhelmcastle"}.get(n, n)
-
-    found = {norm(n): n for n in swf.exports if "undiscovered" not in n.lower()}
-    heard = {norm(n): n for n in swf.exports if "undiscovered" in n.lower()}
+    found = {marker_key(n): n for n in swf.exports if "undiscovered" not in n.lower()}
+    heard = {marker_key(n): n for n in swf.exports if "undiscovered" in n.lower()}
     out = os.path.join(OUT, "map", "markers")
     os.makedirs(out, exist_ok=True)
     made = 0
     for tnam, sym in MARKER_SYMBOLS.items():
         for suffix, table in (("", found), ("u", heard)):
-            name = table.get(norm(sym))
+            name = table.get(marker_key(sym))
             svg = swf_shapes.symbol_svg(swf, name) if name else None
             if svg:
                 with open(os.path.join(out, "%d%s.svg" % (tnam, suffix)), "w", encoding="utf-8") as f:

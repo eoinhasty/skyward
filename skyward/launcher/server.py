@@ -111,8 +111,10 @@ def main():
             build_assets.main()
         except Exception:
             log("asset build failed: " + traceback.format_exc())
-    elif not os.path.exists(os.path.join(paths.ASSETS, "game", "map", "markers", "4.svg")):
-        try:  # the atlas came later: build just the map and its markers
+    elif not all(
+        os.path.exists(os.path.join(paths.ASSETS, "game", "map", f)) for f in ("tamriel.jpg", "markers/4.svg")
+    ):
+        try:  # the atlas came later, and before 0.8.0 it needed xLODGen: build just the map and its markers
             from . import build_assets
 
             build_assets.world_map()

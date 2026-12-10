@@ -299,7 +299,7 @@
   font-size: 15px;
 }
 
-/* no map built (no xLODGen terrain LOD): a note instead of the empty map and panel */
+/* no map built (the terrain LOD couldn't be read): a note instead of the empty map and panel */
 .no-map-note {
   display: none;
 }
