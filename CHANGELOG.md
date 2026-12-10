@@ -4,7 +4,7 @@ Notable changes to Skyward, in the style of [Keep a Changelog](https://keepachan
 Changed, Fixed, Removed, Deprecated and Security, with changes not yet in a version under Unreleased. Versions
 follow [Semantic Versioning](https://semver.org); the number lives in `skyward/__init__.py`.
 
-## Unreleased
+## 0.8.0 (2026-12-10)
 
 ### Added
 - **Mod updates** in Preparations: every mod with a newer version on Nexus, with an Update button where the newer file has the installed file's name, plus "Update all safe ones" (leaving out new major versions and test versions, which are marked and get a warning). Skyward opens the Nexus pages, waits for Mod Organizer's downloads, asks you to close Mod Organizer, then installs over the old copy: settings you changed are kept and the old copy is saved in a backup folder beside the mods (the last three for each mod). What to do next is shown in large type and in the notice strip; Home and the notice strip say when updates are ready. Play and closing Skyward wait while files are being written. Zips are read directly; .7z and .rar need 7-Zip.
