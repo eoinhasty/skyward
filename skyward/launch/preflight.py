@@ -22,6 +22,7 @@ Exit code 1 if anything is marked FAIL."""
 import collections
 import datetime
 import glob
+import json
 import logging
 import os
 import re
@@ -32,7 +33,7 @@ import sys
 from .. import paths
 from ..saves import clean_cosaves, ess, save_backup, save_mods, skydata
 from ..saves import save_report as sr
-from . import masters_check
+from . import masters_check, mod_update
 
 logger = logging.getLogger(__name__)
 
@@ -307,11 +308,17 @@ def check_updates():
 
 
 def update_row():
+    """-> one check row (status, "updates", message, details); see update_result."""
+    return update_result()[0]
+
+
+def update_result():
     """Only real update signals: the installed file was moved to old versions / archived, or a newer file
-    has the mod's own name. update_check's 'similar name' matches are mostly variants (other sizes, patches).
-    -> one check row (status, "updates", message, details); the launcher runs it in the background."""
+    has the installed file's name or the mod's own name. update_check's other 'similar name' matches are
+    mostly variants (other sizes, patches).
+    -> (check row, [mods the Update button can update]); the launcher runs it in the background."""
     r = subprocess.run(
-        [sys.executable, "-E", "-s", "-m", "skyward.launch.update_check", paths.PROFILE],
+        [sys.executable, "-E", "-s", "-m", "skyward.launch.update_check", paths.PROFILE, "--json"],
         cwd=paths.ROOT,  # -m finds the package from here
         stdin=subprocess.DEVNULL,  # not the app's pipe: Python's start-up blocks on it while the server reads it
         capture_output=True,
@@ -319,29 +326,52 @@ def update_row():
         timeout=300,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
-    if r.returncode != 0:
-        return ("INFO", "updates", "could not ask Nexus for updates (offline?)", [])
-    lines = r.stdout.splitlines()
-    found = []
-    for line in lines[1:]:
-        m = re.match(r"(.{55}) (.{14}) (.{14}) (.*)$", line)
-        if not m:
+    try:
+        mods = json.loads(r.stdout) if r.returncode == 0 else None
+    except ValueError:
+        mods = None
+    if not isinstance(mods, list):
+        return ("INFO", "updates", "could not ask Nexus for updates (offline?)", []), []
+    return update_summary(mods)
+
+
+def update_summary(mods):
+    """update_check's --json list -> (check row, [every mod in the row: those with a fileid get an Update button])."""
+    found, updatable = [], []
+    for m in mods:
+        reasons = []
+        for note in m.get("notes", []):
+            gone = re.match(r"installed file now (\w+)", note)
+            newer = re.match(r"newer: '([^']+)' v(\S+)", note)
+            if gone:
+                reasons.append(gone.group(0)[len("installed file now ") :])
+            elif newer and newer.group(1).lower() == m["name"].lower():
+                reasons.append("new file v%s" % newer.group(2))
+        up = m.get("update")
+        if up:  # the one file the Update button installs, not every file in between
+            reasons = [r for r in reasons if not r.startswith("new file")] + ["new file v%s" % up["version"]]
+        if not reasons:
             continue
-        name, inst, nexus, status = (x.strip() for x in m.groups())
-        reasons = re.findall(r"installed file now (\w+)", status)
-        reasons += [
-            "new file v%s" % v for n, v in re.findall(r"newer: '([^']+)' v(\S+)", status) if n.lower() == name.lower()
-        ]
-        if reasons:
-            found.append("%-44s %s -> %s  (%s)" % (name[:44], inst, nexus, ", ".join(reasons)))
-    total = lines[-1] if lines else "update_check gave no output"
-    return (
+        nexus = m.get("nexus") or (up and up["version"]) or "?"
+        found.append("%-44s %s -> %s  (%s)" % (m["name"][:44], m["version"], nexus, ", ".join(reasons)))
+        new = up["version"] if up else nexus
+        updatable.append(
+            {
+                "name": m["name"],
+                "version": m["version"],
+                "new_version": new,
+                "fileid": up["fileid"] if up else None,  # None: no file to install here (Mod Organizer's job)
+                "flags": mod_update.flags(m["version"], new),
+            }
+        )
+    total = "%d mods checked, %d flagged" % (len(mods), sum(1 for m in mods if m.get("modid", 0) > 0 and m["notes"]))
+    row = (
         "INFO" if found else "OK",
         "updates",
-        "%s on Nexus (%s)"
-        % (plural(len(found), "mod has a newer version", "mods have a newer version"), total.strip()),
+        "%s on Nexus (%s)" % (plural(len(found), "mod has a newer version", "mods have a newer version"), total),
         found,
     )
+    return row, updatable
 
 
 def check_backup(copy=True):

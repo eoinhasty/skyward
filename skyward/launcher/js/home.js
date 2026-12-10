@@ -49,6 +49,10 @@ function renderNotices() {
     const more = shown.length > 1 ? ` · ${shown.length - 1} more` : "";
     items.push([bad.length ? "fail" : "warn", m.charAt(0).toUpperCase() + m.slice(1) + more, () => go("preparations")]);
   }
+  const job = S.mod_update_job; // a mod update waiting for the user: first, so it is seen from any page
+  if (job && job.running && job.action) items.unshift(["action", job.step, showModUpdates]);
+  const ups = updatable().length;
+  if (ups) items.push(["news", `${plural(ups, "mod update")} on Nexus`, showModUpdates]);
   if (S.app_update) items.push(["news", `Skyward ${S.app_update.version} is out`, () => showAppUpdate(S.app_update)]);
   if (
     !changed(
@@ -64,7 +68,7 @@ function renderNotices() {
       const b = document.createElement("button");
       b.className = "notice " + kind;
       b.textContent = text;
-      b.title = kind === "news" ? "See what's new" : "See Preparations";
+      b.title = kind === "news" && fn !== showModUpdates ? "See what's new" : "See Preparations";
       onClick(b, fn);
       return b;
     }),
@@ -199,8 +203,100 @@ const CHECK_ORDER = [
   "co-saves",
   "disk",
 ];
+/* Mod updates (Preparations): every mod the Nexus check flagged, an Update button where the newer file can be
+   installed here (one with the installed file's name), "Update all safe ones" (not new major or test versions)
+   and the job's progress, with what the user must do now in large type. */
+const UPDATE_FLAG = { major: "new major version", beta: "test version" };
+const STATUS_WORD = {
+  queued: "waiting",
+  download: "waiting for the download",
+  ready: "downloaded",
+  done: "updated",
+  failed: "not updated",
+};
+const updatable = () => (S.mod_updates || []).filter((m) => m.fileid);
+const safeUpdates = () => updatable().filter((m) => !m.flags.length);
+function showModUpdates() {
+  go("preparations");
+  setTimeout(() => $("#mod-updates").scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+}
+function renderModUpdates() {
+  const mods = S.mod_updates || [];
+  const job = S.mod_update_job;
+  if (!changed("modupd", [mods, job, S.game_running])) return;
+  $("#mod-updates").hidden = !mods.length && !job;
+  const busy = !!(job && job.running) || S.game_running;
+  const safe = safeUpdates();
+  const all = $("#upd-all");
+  all.hidden = safe.length < 2;
+  all.disabled = busy;
+  all.textContent = `Update all safe ones (${safe.length})`;
+  $("#upd-grid").innerHTML = mods
+    .map((m) => {
+      const flags = m.flags.map((f) => `<span class="upd-flag">${UPDATE_FLAG[f] || f}</span>`).join("");
+      const act = m.fileid
+        ? `<button class="ghost upd-one" data-mod="${esc(m.name)}"${busy ? " disabled" : ""}>Update</button>`
+        : `<span class="upd-elsewhere" data-tip="Nexus has no newer file with the installed file's name: choose the file in Mod Organizer">In Mod Organizer</span>`;
+      return `<div class="upd-name">${esc(m.name)}</div><div class="upd-ver">${esc(m.version)} → ${esc(m.new_version)}</div><div class="upd-flags">${flags}</div><div class="upd-act">${act}</div>`;
+    })
+    .join("");
+  const box = $("#upd-job");
+  box.hidden = !job;
+  if (job) {
+    const each = job.mods.map(
+      (m) =>
+        `<div class="upd-mod ${m.status}">${esc(m.name)}: ${STATUS_WORD[m.status] || m.status}${m.note ? ` - ${esc(m.note)}` : ""}</div>`,
+    );
+    const stopBtn = job.running ? `<button class="ghost upd-cancel">Stop waiting</button>` : "";
+    box.innerHTML = `<div class="upd-step${job.running && job.action ? " action" : ""}">${esc(job.step)}</div>${each.join("")}${stopBtn}`;
+  }
+}
+function startModUpdate(names) {
+  const mods = (S.mod_updates || []).filter((m) => names.includes(m.name));
+  const one = names.length === 1;
+  const flagged = mods.filter((m) => m.flags.length);
+  const warn = flagged.length
+    ? `<p class="upd-warn">${flagged
+        .map(
+          (m) =>
+            `<b>${esc(m.name)}</b> ${esc(m.version)} → ${esc(m.new_version)} is a ${m.flags.map((f) => UPDATE_FLAG[f]).join(" and ")}.`,
+        )
+        .join(
+          "<br>",
+        )} Read its changes on Nexus first: it may need other mods or patches updated with it, and may not suit a game in progress.</p>`
+    : "";
+  overlay(
+    one ? `Update ${names[0]}` : `Update ${names.length} mods`,
+    `${warn}<p>Skyward opens the mod's Nexus page${one ? "" : "s, three at a time"}. Click
+     <b>Mod Manager Download</b> there, and Mod Organizer downloads it (it opens by itself if it isn't running).
+     Then close Mod Organizer, and Skyward installs the update over the old copy.</p>
+     <p>Settings you changed are kept, and the old copy is saved in a backup folder beside the mods (the last
+     three for each mod).</p>`,
+    [
+      [
+        "Update",
+        async () => {
+          hideOverlay();
+          const r = await api("/api/mod-update", { names });
+          if (!r.ok) return overlay("Update", esc(r.error || "Could not start."), [["Close", hideOverlay, true]]);
+          showModUpdates();
+        },
+        true,
+      ],
+      ["Cancel", hideOverlay],
+    ],
+  );
+}
+$("#mod-updates").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  sfx("ok", 0.4);
+  if (b.classList.contains("upd-one")) startModUpdate([b.dataset.mod]);
+  else if (b.id === "upd-all") startModUpdate(safeUpdates().map((m) => m.name));
+  else if (b.classList.contains("upd-cancel")) api("/api/mod-update/cancel", {});
+});
 function renderPreflight(pf, busy) {
-  if (!changed("pf", [pf, S.game_running, busy])) return;
+  if (!changed("pf", [pf, S.game_running, busy, S.mod_updates, S.mod_update_job])) return;
   const rows = pf.results;
   const done = new Set(rows.map((r) => r[1]));
   const pending = pf.running ? CHECK_ORDER.filter((c) => !done.has(c)) : [];
@@ -208,7 +304,13 @@ function renderPreflight(pf, busy) {
     rows
       .map(
         ([st, name, msg, det]) => `<li class="${st}"><div class="sig"></div><div class="check-name">${esc(name)}</div>
-      <div class="check-msg">${esc(msg)}${det.length ? `<div class="check-details">${det.map(esc).join("\n")}</div>` : ""}</div></li>`,
+      <div class="check-msg">${esc(msg)}${
+        name === "updates" && (S.mod_updates || []).length
+          ? "" // listed in Mod updates, below the checks
+          : det.length
+            ? `<div class="check-details">${det.map(esc).join("\n")}</div>`
+            : ""
+      }</div></li>`,
       )
       .join("") +
     pending
@@ -248,10 +350,14 @@ function renderPreflight(pf, busy) {
     v.textContent = c.FAIL ? "Not ready to set out" : c.WARN ? "Ready, with warnings" : "All is in order";
     badge.className = "badge " + (c.FAIL ? "fail" : c.WARN ? "warn" : "");
     badge.textContent = c.FAIL ? ` ${c.FAIL}!` : c.WARN ? ` ${c.WARN}` : "";
-    const notable = rows.filter((r) => r[0] !== "OK" && r[1] !== "running");
+    const ups = updatable().length; // mod updates get a line of their own, which opens Mod updates
+    const notable = rows.filter((r) => r[0] !== "OK" && r[1] !== "running" && !(ups && r[1] === "updates"));
     home.className = "";
     home.innerHTML =
       `<div class="kv"><div class="k">Failed</div><div>${c.FAIL}</div><div class="k">Warnings</div><div>${c.WARN}</div><div class="k">Notes</div><div>${c.INFO}</div></div>` +
+      (ups
+        ? `<button class="ghost home-upd" onclick="showModUpdates()">${plural(ups, "mod update")} ready on Nexus</button>`
+        : "") +
       (notable.length
         ? `<div class="muted small prep-notes" style="margin-top:12px" title="See the details in Preparations" onclick="go('preparations')">${notable
             .slice(0, 3)

@@ -28,6 +28,8 @@ state = {
     "game_running": False,
     "errors": [],
     "checks_at": None,
+    "mod_updates": [],  # mods the Update buttons can update (mod_updates.py)
+    "mod_update_job": None,  # the Update buttons' job, for its progress line
     "nosave": False,  # no saves yet (a new game): the pages that read a save say so
     "app_update": None,  # a newer Skyward on GitHub: {"version", "url"} (app_update.py)
 }

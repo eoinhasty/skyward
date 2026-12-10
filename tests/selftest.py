@@ -125,6 +125,13 @@ def check_tip(r):
     return problems
 
 
+def check_updates(r):
+    if r is None:
+        return ["the mod updates test wrote no report"]
+    want = {"rows": 4, "one": 3, "disabled": 3, "elsewhere": 1, "all": 1, "flags": 1, "action": 1, "notice": 1}
+    return ["%s: %s, expected %s" % (k, r.get(k), v) for k, v in want.items() if r.get(k) != v]
+
+
 def check_settings(r):
     if r is None:
         return ["the settings test wrote no report"]
@@ -139,6 +146,7 @@ def results(r):
     out = [("fonts, sounds and loading", check_loaded(r["check"]))]
     out += [("page " + p, check_page(wide)) for p, wide in r["pages"].items()]
     out += [("tooltips", check_tip(r["tip"])), ("settings", check_settings(r["settings"]))]
+    out += [("mod update buttons", check_updates(r.get("updates")))]
     out += [("restore from the vault", check_restore(r["restore"]))]
     out += [("no script errors", ["script error: %s" % e for e in r["errors"]])]
     return out

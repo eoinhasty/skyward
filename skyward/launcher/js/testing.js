@@ -120,6 +120,42 @@ async function restoreReport() {
     mo2: !!$("#open-mo2"),
   };
 }
+function updatesReport() {
+  // Mod updates with made-up updates and a job waiting for the user (nothing is pressed, nothing asks Nexus)
+  const real = S;
+  const mod = (name, v, nv, flags, fileid = 1) => ({ name, version: v, new_version: nv, fileid, flags });
+  S = {
+    ...S,
+    mod_updates: [
+      mod("Test Mod", "1.0", "1.1", []),
+      mod("Other Mod", "2.0", "2.1", []),
+      mod("Big Mod", "1.0", "2.0", ["major"]),
+      mod("Elsewhere Mod", "1.0", "1.1", [], null),
+    ],
+    mod_update_job: {
+      running: true,
+      action: true,
+      step: "Close Mod Organizer to install the update",
+      mods: [{ name: "Test Mod", status: "ready", note: "downloaded" }],
+    },
+  };
+  renderModUpdates();
+  renderNotices();
+  const out = {
+    rows: $$("#upd-grid .upd-name").length,
+    one: $$("#upd-grid .upd-one").length,
+    disabled: $$("#upd-grid .upd-one:disabled").length, // a job is running
+    elsewhere: $$("#upd-grid .upd-elsewhere").length,
+    all: $("#upd-all").hidden ? 0 : 1,
+    flags: $$("#upd-grid .upd-flag").length,
+    action: $$("#upd-job .upd-step.action").length,
+    notice: $$("#notices .notice.action").length,
+  };
+  S = real;
+  renderModUpdates();
+  renderNotices();
+  return out;
+}
 const TEST_PAGES = ["continue", "preparations", "progress", "journal", "atlas", "chronicle", "vault", "settings"];
 const hook = (name) => location.hash.includes(name);
 if (hook("selftest"))
@@ -137,6 +173,7 @@ if (hook("selftest"))
     go("settings", true);
     out.settings = await settingsReport();
     go("vault", true);
+    out.updates = updatesReport();
     out.restore = await restoreReport();
     out.errors = ERRORS;
     report("selftest", out);

@@ -15,6 +15,8 @@ Serves this folder on http://127.0.0.1:47321 and a small JSON API backed by the 
   POST /api/open       {"what": "backups" | "diary" | "saves"} opens it in Explorer
   POST /api/ping       heartbeat; the server exits ~8 s after the window stops pinging
   POST /api/quit       close the window and the server
+  POST /api/mod-update  {"names": [...]}: update those mods from Nexus (Preparations' Update buttons)
+  POST /api/mod-update/cancel  stop waiting for downloads or for Mod Organizer to close
   POST /api/hide       close the window but keep watching the game (after a launch)
   POST /api/show       a second start: bring the window to the front, or open it if there is none
   GET  /api/running    {"watching", "game_running"}: the resting page's heartbeat while the game runs

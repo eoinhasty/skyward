@@ -40,6 +40,9 @@ def launch(force, menu=False):
     with lock:
         counts = state["preflight"]["counts"]
         checked = state["checks_at"]
+        job = state.get("mod_update_job")
+    if job and job["running"]:  # mods are being downloaded or installed (mod_updates.py)
+        return {"ok": False, "error": "A mod update is in progress - let it finish, or stop it in Preparations."}
     if counts is None:
         return {"ok": False, "error": "The checks haven't finished yet."}
     if checked and (datetime.datetime.now() - datetime.datetime.fromisoformat(checked)).total_seconds() > STALE_CHECKS:
