@@ -1,6 +1,6 @@
 [package]
 name = "skyward"
-version = "0.7.0"  # the same as skyward/__init__.py (a test checks)
+version = "0.8.0"  # the same as skyward/__init__.py (a test checks)
 description = "Skyward: a launcher and save companion for modded Skyrim Special Edition"
 license = "MIT"
 edition = "2021"
